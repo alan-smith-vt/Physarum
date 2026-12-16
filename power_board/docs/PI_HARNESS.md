@@ -27,6 +27,7 @@ green = C (1), yellow = NO (2), red = LED+ (3), black = LED- (4), white = NC (un
 Antenna: SparkFun SPK-6E (GPS-23847) on the SMA. Plan: **PPK** (raw logged on the Pi during the walk, solved
 afterwards against CORS base data), **PPS** to discipline the Pi clock (Pi -> lidar over PTP). No live RTK.
 
+Diagrams: `gnss_lead.png` (board end, `python gnss_lead_diagram.py`) and `pi_harness.png` (Pi end, teal = GNSS).
 Dupont both ends, female terminals, ~15 cm. Board end: male 0.1" header soldered on (right edge GND..TX/MISO, left
 edge PPS); housings 2-pin GND+5V, 2-pin RX/MOSI+TX/MISO, 1-pin PPS. Pi end: one 6-pin housing on pins 2-12
 (all free of the J5 harness above), pin-2 slot empty.
