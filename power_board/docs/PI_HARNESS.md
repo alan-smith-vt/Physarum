@@ -22,6 +22,34 @@ GPIO5/6 (pins 29/31) stay free for a future tracking-camera trigger.
 Power button lead (J4, JST-XH 4, pin 1 = bottom with USB-C up), ~15 cm to the switch pigtail (floor removal slack):
 green = C (1), yellow = NO (2), red = LED+ (3), black = LED- (4), white = NC (unused, taped).
 
+## GNSS lead (SparkFun GPS-RTK-SMA, ZED-F9P-05B) -> Pi 5 GPIO, built 2026-12-16
+
+Antenna: SparkFun SPK-6E (GPS-23847) on the SMA. Plan: **PPK** (raw logged on the Pi during the walk, solved
+afterwards against CORS base data), **PPS** to discipline the Pi clock (Pi -> lidar over PTP). No live RTK.
+
+Dupont both ends, female terminals, ~15 cm. Board end: male 0.1" header soldered on (right edge GND..TX/MISO, left
+edge PPS); housings 2-pin GND+5V, 2-pin RX/MOSI+TX/MISO, 1-pin PPS. Pi end: one 6-pin housing on pins 2-12
+(all free of the J5 harness above), pin-2 slot empty.
+
+| Pi pin | Pi signal | Board pin | Colour |
+|---|---|---|---|
+| 2 | 5V | (empty slot) | |
+| 4 | 5V | 5V | red |
+| 6 | GND | GND | black |
+| 8 | GPIO14 TXD | RX/MOSI (UART1 RX) | blue |
+| 10 | GPIO15 RXD | TX/MISO (UART1 TX) | green |
+| 12 | GPIO18 | PPS | white |
+
+Board config (`power_board/tools/gnss_config.py`, saved to flash): UBX-RXM-RAWX + RXM-SFRBX on UART1 and USB at
+1 Hz, **UART1 460800 baud** (the Pi must open it at 460800), NMEA still on. `--check` verifies without writing.
+
+Bench test 2026-12-16 over USB-C (COM3), antenna on a windowsill in a storm: 3D fix, 11 SVs, HDOP 0.95; dual band on
+all four (GPS L1C/A+L2C, GLONASS L1+L2, Galileo E1+E5b, BeiDou B1I+B2I); PPS LED blinking; RAWX 1/s, SFRBX flowing.
+LEDs: PWR on; PPS blinks with a fix; RTK solid = no RTK solution (expected for PPK; blinks float, off fixed);
+FENCE solid = no geofence configured (unused).
+Still to do: continuity-check the lead; on the Pi enable UART (`dtparam=uart0=on`), log UBX to a file per session,
+PPS on GPIO18 (`dtoverlay=pps-gpio,gpiopin=18`) into chrony.
+
 ## Pi config (lidarpi, Debian 13, verified 2026-10-31)
 
 ```
