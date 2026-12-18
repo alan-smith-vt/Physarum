@@ -48,6 +48,8 @@ Bench test 2026-12-16 over USB-C (COM3), antenna on a windowsill in a storm: 3D 
 all four (GPS L1C/A+L2C, GLONASS L1+L2, Galileo E1+E5b, BeiDou B1I+B2I); PPS LED blinking; RAWX 1/s, SFRBX flowing.
 LEDs: PWR on; PPS blinks with a fix; RTK solid = no RTK solution (expected for PPK; blinks float, off fixed);
 FENCE solid = no geofence configured (unused).
+Rig tests 2026-12-18 (UART + PPS verified on the Pi, weak signal on Pi 5V power still open, lead rebuild with
+right-angle headers planned): see `GNSS_TESTS.md`.
 Still to do: continuity-check the lead; on the Pi enable UART (`dtparam=uart0=on`), log UBX to a file per session,
 PPS on GPIO18 (`dtoverlay=pps-gpio,gpiopin=18`) into chrony.
 
