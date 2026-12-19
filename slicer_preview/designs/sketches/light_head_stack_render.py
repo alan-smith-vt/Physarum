@@ -25,6 +25,9 @@ filleted, and handed to Blender as light_head_renders/_outlines.json.
     python light_head_stack_render.py [--samples 64]
         -> light_head_renders/head_{iso_top,iso_fan,section,top}.png, head_montage.png, head.blend, head.stl,
            head.json (heights and apertures for the optics tracer)
+    python light_head_stack_render.py --cone     (needs light_cone_sketch.py's light_cone_renders/cone.json)
+        -> light_head_renders/cone_{iso_top,iso_low,side,section}.png, cone_montage.png, cone.blend:
+           the October mirror cone + diffuser placed at their design heights over this head (not re-optimised)
 """
 import json
 import math
@@ -43,6 +46,9 @@ def arg(name, default):
 
 
 SAMPLES = arg('--samples', 64)
+CONE = '--cone' in sys.argv          # add the October mirror cone + diffuser (light_cone_renders/cone.json) above
+PFX = 'cone' if CONE else 'head'
+CONE_JSON = Path(__file__).resolve().parent / 'light_cone_renders' / 'cone.json'
 
 # ── cooler, z < 0 (contact face at z = 0) ──
 FIN_X, FIN_Y = 95.0, 78.5          # [TR] fin plates 95 long (x); stack depth 78.5 (y) inside the 94.5 with bends
@@ -418,6 +424,22 @@ def build():
         boolean(tab, cyl('hole', BP_HOLE_R, BP_Z0 - 1, BP_Z0 + BP_JOG + BP_T + 1, t['hole'], M['bp'], 48))
         bevel(tab, 0.3, 2); smooth(tab, 40)
 
+    # ── the planned optic (--cone): October's traced winner, floating at its design height over the emitter ──
+    if CONE:
+        C = json.load(open(CONE_JSON)); z0 = LES_Z                    # cone.json heights are above the LED surface
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, segments=192, cap_ends=False, radius1=C['r_hole'], radius2=C['r_rim'],
+                              depth=C['z_top'] - C['z_tip'],
+                              matrix=Matrix.Translation((0, 0, z0 + (C['z_tip'] + C['z_top']) / 2)))
+        dish = obj('mirror_cone', bm, mat('mirror', (0.95, 0.95, 0.95), 1.0, 0.03))
+        md = dish.modifiers.new('shell', 'SOLIDIFY'); md.thickness = 1.2; md.offset = 1
+        smooth(dish, 60)
+        smooth(bevel(cyl('diffuser', C['r_rim'], z0 + C['z_top'] + 1.2, z0 + C['z_top'] + 3.2, (0, 0),
+                         mat('opal', (1, 1, 1), 0.0, 0.6, emit=(0.6, 0.6, 0.6)), 192), 0.5))
+        for sgn in (-1, 1):                                           # sight lines from the emitter centre
+            for r, z, m in ((C['r_hole'], C['z_tip'], M['wire_r']), (C['r_rim'], C['z_top'], M['glass_edge'])):
+                tube(f'ray{sgn}{r}', [(0, 0, z0), (sgn * r * 1.25, 0, z0 + z * 1.25)], 0.2, m)
+
     # ── outputs: blend, stl, json ──
     def to_mesh(o):
         with bpy.context.temp_override(object=o, active_object=o, selected_objects=[o], selected_editable_objects=[o]):
@@ -426,19 +448,20 @@ def build():
     for o in list(col.objects):
         if o.type == 'CURVE':
             to_mesh(o)
-    bpy.ops.wm.save_as_mainfile(filepath=str(OUT / 'head.blend'))
-    try:
-        bpy.ops.wm.stl_export(filepath=str(OUT / 'head.stl'), export_selected_objects=False, global_scale=1.0)
-    except Exception as e:                                       # noqa: BLE001
-        print('STL export failed:', e)
-    json.dump(dict(
-        note='mm, LED facing +z, cooler contact face z=0. Tags: see light_head_stack_render.py docstring.',
-        les_diameter=LES_D, les_z=LES_Z, dam_diameter=DAM_D, led_top_z=Z_LED_TOP,
-        glass=dict(size=GLASS, z0=Z_GLASS0, z1=Z_GLASS1, ior=1.47),
-        backplate=dict(z0=BP_Z0, z1=BP_Z1, tab_top_z=BP_Z0 + BP_JOG + BP_T, window=BP_WIN, body=BP_BODY,
-                       status='window, thickness, jog measured; outline from photos +-10 %'),
-        cooler=dict(fin_block=(FIN_X, 94.5), fan=FAN, bottom_z=FAN_Z0),
-    ), open(OUT / 'head.json', 'w'), indent=1)
+    bpy.ops.wm.save_as_mainfile(filepath=str(OUT / f'{PFX}.blend'))
+    if not CONE:                                                    # STL + json describe the head only
+        try:
+            bpy.ops.wm.stl_export(filepath=str(OUT / 'head.stl'), export_selected_objects=False, global_scale=1.0)
+        except Exception as e:                                       # noqa: BLE001
+            print('STL export failed:', e)
+        json.dump(dict(
+            note='mm, LED facing +z, cooler contact face z=0. Tags: see light_head_stack_render.py docstring.',
+            les_diameter=LES_D, les_z=LES_Z, dam_diameter=DAM_D, led_top_z=Z_LED_TOP,
+            glass=dict(size=GLASS, z0=Z_GLASS0, z1=Z_GLASS1, ior=1.47),
+            backplate=dict(z0=BP_Z0, z1=BP_Z1, tab_top_z=BP_Z0 + BP_JOG + BP_T, window=BP_WIN, body=BP_BODY,
+                           status='window, thickness, jog measured; outline from photos +-10 %'),
+            cooler=dict(fin_block=(FIN_X, 94.5), fan=FAN, bottom_z=FAN_Z0),
+        ), open(OUT / 'head.json', 'w'), indent=1)
 
     # ── render ──
     sc.render.engine = 'CYCLES'
@@ -463,7 +486,7 @@ def build():
         o.rotation_euler = (Vector((0, 0, 0)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
     sc.render.image_settings.file_format = 'PNG'
 
-    def shot(name, loc, target, w=1400, hgt=1000, ortho=None, up='Z'):
+    def shot(name, loc, target, w=1400, hgt=1000, ortho=None, up='Y'):   # up: the camera's local axis
         cam = bpy.data.cameras.new(name); cam.clip_start = 0.1; cam.clip_end = 5000
         if ortho:
             cam.type = 'ORTHO'; cam.ortho_scale = ortho
@@ -472,32 +495,55 @@ def build():
         o = bpy.data.objects.new(name, cam); col.objects.link(o); o.location = loc
         o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', up).to_euler()
         sc.camera = o; sc.render.resolution_x, sc.render.resolution_y = w, hgt
-        sc.render.filepath = str(OUT / f'head_{name}.png'); bpy.ops.render.render(write_still=True)
+        sc.render.filepath = str(OUT / f'{PFX}_{name}.png'); bpy.ops.render.render(write_still=True)
 
-    shot('iso_top', (170, -230, 210), (0, 0, -8))
-    shot('iso_fan', (190, -210, -190), (0, 0, -12))
-    shot('top', (0, 0, 300), (0, 0, 0), 1200, 1200, ortho=105, up='Y')
+    if CONE:
+        for o in bpy.data.objects:
+            if o.name.startswith('ray'):
+                o.hide_render = True
+        shot('iso_top', (230, -310, 250), (0, 0, 0))
+        shot('iso_low', (250, -300, 40), (0, 0, 8))
+        shot('side', (0, -400, 0), (0, 0, 0), 1600, 800, ortho=130)
+        for o in bpy.data.objects:
+            if o.name.startswith('ray'):
+                o.hide_render = False
+    else:
+        shot('iso_top', (170, -230, 210), (0, 0, -8))
+        shot('iso_fan', (190, -210, -190), (0, 0, -12))
+        shot('top', (0, 0, 300), (0, 0, 0), 1200, 1200, ortho=105)
     # section on y = 0: every part cut in half by a real boolean; the glass shows as its edge outline
     bpy.data.objects.remove(bpy.data.objects['glass_edges'])
     for o in [o for o in col.objects if o.type == 'MESH']:
         to_mesh(o)
         boolean(o, box('half', (400, 200, 400), (0, -100, 0), M['bp']))
     glass_edges()
-    shot('section', (0, -300, -2), (0, 0, -2), 1600, 700, ortho=62)
+    shot('section', (0, -300, 6 if CONE else -2), (0, 0, 6 if CONE else -2), 1600, 700, ortho=120 if CONE else 62)
 
 
 def montage():
     import matplotlib.image as mpimg
     import matplotlib.pyplot as plt
     fig, axs = plt.subplots(2, 2, figsize=(18, 13))
-    titles = dict(iso_top='LED side: backplate over glass over LED', iso_fan='fan side (TL-9015)',
-                  top='top, orthographic: 25 x 30 window over the 30 mm emitter',
-                  section='section at y = 0, orthographic, 62 mm wide (glass drawn by its edges)')
-    for ax, k in zip(axs.flat, ('iso_top', 'iso_fan', 'top', 'section')):
-        ax.imshow(mpimg.imread(OUT / f'head_{k}.png')); ax.axis('off'); ax.set_title(titles[k], fontsize=13)
-    fig.suptitle('Light head as built 2026-12-19: AXP90-X36 Black + CXB3590 + 1.6 mm wire spacers + 50 mm glass '
-                 '+ backplate (window, thickness and jog measured; outline from photos)', fontsize=14)
-    fig.tight_layout(); out = OUT / 'head_montage.png'; fig.savefig(out, dpi=80); print(out)
+    if CONE:
+        C = json.load(open(CONE_JSON))
+        keys = ('iso_top', 'iso_low', 'side', 'section')
+        titles = dict(iso_top='mirror cone + opal diffuser over the head', iso_low='from the side, low: mirror underside',
+                      side='elevation, orthographic, 130 mm wide',
+                      section='section at y = 0, 120 mm wide\nfrom the emitter centre: red = hole edge, blue = rim')
+        sup = (f'Planned optic (October trace winner, not re-optimised for this head): mirror cone {C["alpha"]} deg, '
+               f'hole Ø{2 * C["r_hole"]:.0f} at {C["z_tip"]:.0f} mm, rim Ø{2 * C["r_rim"]:.0f} at {C["z_top"]:.1f} mm '
+               f'above the LED, opal disc on top')
+    else:
+        keys = ('iso_top', 'iso_fan', 'top', 'section')
+        titles = dict(iso_top='LED side: backplate over glass over LED', iso_fan='fan side (TL-9015)',
+                      top='top, orthographic: 25 x 30 window over the 30 mm emitter',
+                      section='section at y = 0, orthographic, 62 mm wide (glass drawn by its edges)')
+        sup = ('Light head as built 2026-12-19: AXP90-X36 Black + CXB3590 + 1.6 mm wire spacers + 50 mm glass '
+               '+ backplate (window, thickness and jog measured; outline from photos)')
+    for ax, k in zip(axs.flat, keys):
+        ax.imshow(mpimg.imread(OUT / f'{PFX}_{k}.png')); ax.axis('off'); ax.set_title(titles[k], fontsize=13)
+    fig.suptitle(sup, fontsize=14)
+    fig.tight_layout(); out = OUT / f'{PFX}_montage.png'; fig.savefig(out, dpi=80); print(out)
 
 
 if __name__ == '__main__':

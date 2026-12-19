@@ -149,6 +149,11 @@ through a phone camera.
   60-70° 60 %, 70-90° 27 %. So almost nothing reaches the horizon directly: the optic has to redirect the ±60° beam.
   The blocked ~27 % (~5 W of light) lands on the pad and plate around the window; watch the pad edge for
   browning.
+- October mirror cone over this head (`light_head_stack_render.py --cone`, cone.json unchanged: 78°, hole Ø28 at
+  12 mm, rim Ø100 at 19.7 mm above the LED). Light split (Monte Carlo, est.): through the window 73 % -> into the
+  hole/diffuser 42 %, onto the mirror 28 %, out under the rim 3 %. October's bare-LED assumption was 42 / 44 / 14 %.
+  So the window mostly takes from the mirror and the under-rim band (the horizon): the cone needs re-optimising for
+  the window as the source before it is printed.
 
 ## Water loop (DROPPED 2026-12-19: replaced by the AXP90 cooler; design intent, nothing modelled)
 Loop order: pump -> LED block -> heatsink block -> reservoir -> pump. Expected flow 1.2-1.5 L/min (est., from a
