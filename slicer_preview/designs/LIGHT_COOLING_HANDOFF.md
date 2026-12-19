@@ -154,6 +154,18 @@ through a phone camera.
   hole/diffuser 42 %, onto the mirror 28 %, out under the rim 3 %. October's bare-LED assumption was 42 / 44 / 14 %.
   So the window mostly takes from the mirror and the under-rim band (the horizon): the cone needs re-optimising for
   the window as the source before it is printed.
+- Cone sizing sweep over this head (`sketches/light_cone_head_sweep.py`, 2026-12-19; window source, cooler as a
+  95 × 94.5 blocker, October tunnel score, lamp vertical; quick estimate):
+  - The October cone loses 16 % of the LED flux onto the cooler (user's objection confirmed): tunnel CV 0.92, 43 % out.
+  - A mirror cone of half-angle α reflects a ray tilted θ off the axis to elevation ≈ 90° − 2α + θ, so only flat
+    cones (α ~ 75-85°) send light down; tall narrow cones send it all upward. Downward light then clears the
+    cooler only if the mirror is lifted and about as wide as the cooler.
+  - Best region: α ≈ 80°, tip 25-30 mm above the emitter (~20-25 mm above the backplate), hole Ø40-48,
+    rim Ø100-120, top ~30-36 mm: CV 0.74-0.78, ~56-59 % of the LED flux out, ~1-2 % lost on the cooler.
+    Lifting the tip to 40+ mm gives more downlight but scores worse.
+  - All candidates leave a dark band from about −10° to +10° elevation (the near walls): the window cuts the
+    grazing light and a flat mirror sends it down. A second, steeper mirror band or a diffusing skirt is the next
+    thing to try.
 
 ## Water loop (DROPPED 2026-12-19: replaced by the AXP90 cooler; design intent, nothing modelled)
 Loop order: pump -> LED block -> heatsink block -> reservoir -> pump. Expected flow 1.2-1.5 L/min (est., from a
