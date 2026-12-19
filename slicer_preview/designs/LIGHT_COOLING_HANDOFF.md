@@ -96,7 +96,9 @@ dimming questions wait for the pot and battery.
   the tape, not the pads.
 - LED leads to the driver output with WAGO 221 levers (22 AWG is in range; strip ~11 mm, tug test). Red driver
   lead to LED+, black to LED-. Keep the WAGOs off the heatsink. **Make or break a WAGO only with the supply output
-  off, then wait a few seconds** (the output cap can hold up to 60 V after an over-voltage trip).
+  off, and measure the driver output first.** After an over-voltage trip (e.g. powering with no LED) the output cap
+  holds up to 60 V and does not drain on its own (seen 2026-12-19: the LED flashed when touched to the output with
+  the supply off). Bleed it with a 10k ½ W+ resistor until the meter reads ~0 V, then connect.
 - DIM+ (blue) and DIM- (white) left open = 100 %. Insulate their ends separately.
 - Supply to the driver input (red/black) with alligator clips: fine there.
 
@@ -122,7 +124,33 @@ through a phone camera.
 5. Optional: step the input down from 15 V to find where the output sags (raise the limit to ~7 A below 13 V, or
    the supply's own limit will look like a driver sag).
 
-## Water loop (design intent, nothing modelled)
+## Mockup on the AXP90 cooler (2026-12-19, user reports it works)
+- Cooler: Thermalright AXP90 X36 Black (low profile, 36 mm tall, 92 mm TL-9015B slim PWM fan, heat pipes).
+- Stack, bottom to top: cooler base -> thermal paste -> LED -> silicone wire as spacers/gaskets (the two soldered
+  leads plus two cut snips on the empty corners, so the glass sits level) -> 50 × 50 × 1 mm borosilicate glass ->
+  the cooler's own AM4 CPU frame, screwed to the cooler at the 4 corners.
+- Clamp load path: frame -> glass -> wire insulation -> LED substrate corners. The air gap over the emitter is
+  set by the wire's outer diameter.
+- Earlier bench, same day: the no-LED dimming check matched (DIM 0-9 V across the pot; output ~Vin at pot low,
+  trips over-voltage at pot up). Over-voltage left ~27 V+ on the output cap with the supply off.
+- **The cooler replaces the water loop** (user, 2026-12-19); the loop below is dead, kept only as a record.
+- Bench fan: a USB desk fan powered from the bench supply's USB port (the cooler's own 12 V fan isn't wired yet).
+- Full power, ~1 min: the metal frame over the LED was warm, not too hot to touch; the light on the fingers was
+  more uncomfortable than any exposed metal. No thermometer to hand; the LED itself can't be reached any more.
+- Over-temperature: a thermal switch at one corner of the LED square is still planned (see "Electrical layout").
+- Next (2026-12-19): finalize the lens design and print prototypes.
+- Blender model of this stack: `sketches/light_head_stack_render.py` (cooler from Thermalright's blueprint and spec
+  page; backplate outline from product photos). Measured by the user: backplate window **25 × 30 mm**, body 2.5 mm
+  including its clear insulation pad (kept as a soft contact on the glass), arms jogged up so arm top to body bottom
+  is 4.0 mm. Stack heights: LED top 1.2, glass 2.8-3.8, backplate 3.8-6.3, arm tops 7.8 (mm above the copper face).
+- Kept on purpose (user): a metal + glass primary stack is worth the lost light; printed parts go around it.
+- Window loss (Monte Carlo, Lambertian 30 mm disc, glass refraction, no Fresnel; est.): **~73 % of the light gets
+  out** (~67 % after ~8 % glass reflection). By angle from the axis: 0-30° 89 % passes, 30-50° 82 %, 50-60° 73 %,
+  60-70° 60 %, 70-90° 27 %. So almost nothing reaches the horizon directly: the optic has to redirect the ±60° beam.
+  The blocked ~27 % (~5 W of light) lands on the pad and plate around the window; watch the pad edge for
+  browning.
+
+## Water loop (DROPPED 2026-12-19: replaced by the AXP90 cooler; design intent, nothing modelled)
 Loop order: pump -> LED block -> heatsink block -> reservoir -> pump. Expected flow 1.2-1.5 L/min (est., from a
 straight-line pump curve with 6 mm bore tubing).
 
@@ -166,10 +194,11 @@ straight-line pump curve with 6 mm bore tubing).
 
 ## Open items
 - Run the bench test and settle the dimming question.
-- Confirm the pump's rated water temperature (~55 °C water is expected in a 25 °C tunnel).
 - Choose the remaining electrical parts (buck converter, cutoff, fuse, switch, connectors, thermal switch, pot).
-- Design the two printed blocks, the duct and the clamp frame; update the render script's cooling module
-  (it still shows a 60 mm radiator, a copper plate and a 28 mm driver column, all superseded).
-- Read the Cree datasheet's mechanical pages (17 onward, not read this session) for pad positions and the clamp
-  keep-out before designing the frame.
+- Update the render script's cooling module (it still shows a water-cooled head, a 60 mm radiator, a copper plate
+  and a 28 mm driver column, all superseded by the AXP90 cooler).
+- CXB3590 mechanical (datasheet p.17, read 2026-12-19): 34.85 ± 0.2 mm square, 1.15 ± 0.15 thick; yellow LES
+  Ø30.00, white dam ring Ø32.00; the two solder pads are 4 × 4 mm triangles in opposite corners (top-left and
+  bottom-right in the drawing); Tc point Ø1.3 near the top-right corner. Band from the dam to each flat edge is only
+  ~1.4 mm, so a ring seal around the dam doesn't fit: seal outside the LED square instead (gasket under the glass).
 - Still unresolved from before: shadows from the light in the tracking cameras' view.
