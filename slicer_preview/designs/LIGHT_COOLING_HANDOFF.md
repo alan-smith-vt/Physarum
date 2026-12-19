@@ -166,6 +166,21 @@ through a phone camera.
   - All candidates leave a dark band from about −10° to +10° elevation (the near walls): the window cuts the
     grazing light and a flat mirror sends it down. A second, steeper mirror band or a diffusing skirt is the next
     thing to try.
+- **Target pattern instead of omni (user, 2026-12-19):** even intensity from the lamp axis out to 125° off it, dark
+  past 140°. The operator's eyes sit 149-161° off the axis at all three carry angles (vertical, 45°, horizontal;
+  `sketches/light_test_cases_sketch.py`), so one pattern covers every carry; hard hats cover the vertical case.
+  Test sites sketched for the later renders: tunnel, garage (theoretical), track pit (horizontal carry only,
+  walking beside one wall, scoring that overhang's underside).
+- **Cylinder (HALO-style) optic sized to it** (`sketches/light_cylinder_sweep.py`; window source, cooler blocker,
+  multi-bounce: opal T 0.65 / back-scatter 0.30, mirror 0.90, all guesses). Recommended:
+  - mirror-lined riser tube, inner Ø ~52 (anything Ø40-58 scores the same; Ø40 is the window-corner limit),
+    from the backplate up to ~25 mm above the emitter;
+  - opal tube, same Ø, ~40 mm tall (25 → 65 mm above the emitter);
+  - opal cap with a 45° mirror cone hanging under its centre, base Ø ~36 (≈ 0.7 × tube Ø).
+  - Result (est.): intensity within ±15 % (CV 0.11) from 0 to ~120°, 1 % of the output past 140°, 53 % of the LED
+    flux out. No skirt needed: the cooler does the cut-off. Without the riser the CV rises to 0.16; without the
+    hanging cone it is about the same (0.11) but needs a 50 mm tube.
+  - A Ø50 mm opal acrylic tube is a standard stock size and fits this. To verify next: renders of the three sites.
 
 ## Water loop (DROPPED 2026-12-19: replaced by the AXP90 cooler; design intent, nothing modelled)
 Loop order: pump -> LED block -> heatsink block -> reservoir -> pump. Expected flow 1.2-1.5 L/min (est., from a
