@@ -93,6 +93,16 @@ RX2/TX2 + 3V3/GND = UART2, meant for RTK corrections (RTCM in from a radio/NTRIP
 - PPS into chrony; the Pi clock was 8 days behind on 2026-12-18.
 - Log UBX per recording session in the recorder (RigSolve-recorder), replacing `tools/gnss_walk.py`.
 
+## 2026-12-19 (evening, desktop)
+
+- Window test, antenna just outside an office window: Pi 5V then USB-C power, 3 min each, same spot. Both weak
+  and no fix: top-4 ~28 dB-Hz, best 29-32, 3-11 SVs seen. The spot limits it, so no A/B on power; but the same
+  29-32 dB-Hz showed on Pi power, so a steady 15-20 dB penalty from the Pi 5V line would have hidden them.
+- The board did not answer UBX polls (MON-RF) over Pi TX -> board RX this time (18 polls, 0 replies), though it
+  did on 12-18: check that wire. Stream board -> Pi was clean (0 bad frames).
+- 57 PPS edges with no fix after the cable shuffle, then none: handling glitches on the loose PPS wire.
+- Live view for walking: `tools/gnss_live.py` on the Pi + the GNSS View phone app (LensAndroid `gnssview/`).
+
 ## Tools
 
 - `tools/gnss_config.py COM4 [--check]`: write / verify the board config (port number varies; COM3 on
@@ -101,3 +111,8 @@ RX2/TX2 + 3V3/GND = UART2, meant for RTK corrections (RTCM in from a radio/NTRIP
   (signal per satellite, fix, link checksums, PPS count), raw + 1 Hz CSV logging. Needs pyserial on the laptop.
 - `tools/gnss_walk.py <outdir> <minutes> <pps_sysfs_dir>`: runs on the Pi, detached (`setsid nohup`), for walks
   without the laptop. Needs the UART0 and PPS overlays loaded.
+- `tools/gnss_live.py [port] [log_dir]`: runs on the Pi, detached; serves a 1 Hz JSON snapshot (fix, used/seen,
+  HDOP, PPS rate, per-satellite el/az/CN0) at `http://10.42.0.1:8771/status` for the GNSS View app, and appends the
+  raw stream to `<log_dir>/live_*.ubx`. Loads the UART0 / PPS overlays itself if missing. Start:
+  `setsid nohup python3 ~/gnss_live.py 8771 ~/gnss_test > ~/gnss_live.out 2>&1 < /dev/null &`
+  (kill with `pkill -f "^python3 /home/lidar/gnss_live"`, not `pkill -f gnss_live.py`, which matches the ssh shell).
