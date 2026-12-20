@@ -58,6 +58,8 @@ Datasheets are in `C:\Users\Alan\Downloads\`: `XLamp_CXB3590.pdf` and `LDH-65-sp
   9 V battery + pot with its negative / DIM- tied to the supply and driver input black (5-way WAGO, jumper to the
   supply's clip), 15 V / 5 A limit, pot swept full range: smooth dimming, no latch-off. The shared ground works
   (the remembered trip was something else), so the 12 V buck can feed the pot directly.
+- **Dimming above 17.7 V confirmed fine at 21 V input (user, 2026-12-20)**, i.e. a fresh DeWalt pack: the datasheet's
+  "output >= 2 x input" condition is not a problem with this LED in practice. Risk 1 above is closed.
 - Production wiring (user, 2026-12-20): driver, buck, cutoff and fuse in a belt/backpack case; a 6-wire bundle up
   the stick: LED+/LED- (18 AWG), fan +12/GND, DIM+/DIM- (thin). Thermal switch (KSD9700, normally open, 75 °C) on
   the copper base beside the LED ceramic, under the glass on a 0.5 mm thermal pad (2.4 mm switch in the 2.8 mm gap),
