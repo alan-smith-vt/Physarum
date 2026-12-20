@@ -86,7 +86,8 @@ def valid(r_hole, alpha_b, z_tip, alpha_s):
     return True
 
 
-def trace(O, D, g, r_hole, alpha_b, z_tip, alpha_s, sleeve=False):
+def trace(O, D, g, r_hole, alpha_b, z_tip, alpha_s, sleeve=False, inner_mirror=True):
+    """inner_mirror=False: the big cone's top side and the shadow cone absorb (worst case, no mylar inside)."""
     tb, ts, z_rim, z_as = geometry(r_hole, alpha_b, z_tip, alpha_s)
     c0b = r_hole - z_tip * tb
     w = xp.ones(len(O)); out_d, out_w = [], []
@@ -114,6 +115,8 @@ def trace(O, D, g, r_hole, alpha_b, z_tip, alpha_s, sleeve=False):
         for key, c1 in (('big', tb), ('sh', ts)):                 # mirrors
             m = hit & (t == ts_[key])
             nc = xp.concatenate([rho[:, :2], xp.full((n, 1), -c1)], 1) / np.sqrt(1 + c1 * c1)
+            if not inner_mirror:                                   # top side of the big cone, or the shadow cone
+                m = m & ((D * nc).sum(1) < 0) if key == 'big' else m & False
             newD = xp.where(m[:, None], D - 2 * (D * nc).sum(1)[:, None] * nc, newD)
             w = xp.where(m, w * REFL, w); alive |= m
         for key in ('cap', 'sl'):                                  # diffusers

@@ -191,6 +191,15 @@ through a phone camera.
   - With a diffusing sleeve from the cone tip to the rim (printed white, or diffuser film on a clear print):
     CV 0.16-0.22 with a small hole (Ø12-18, cone 50°, tip 8-12 mm, rim ~37-40 mm), ~1 % past 140°, 40-46 % out.
   - Helix size is a guess (Ø25 × 60).
+  - **Chosen for the first single-piece print (2026-12-19), in clear-blue resin:** sleeve version with hole Ø18.
+    Heights above the emitter surface (backplate top = 5.2): big cone 50° off the axis, hole Ø18 at 12, rim Ø80
+    at 38; sleeve Ø80 from 12 to 38; cap annulus Ø27-Ø80 at 38; shadow cone base Ø27 at 38, 60°, apex at ~30.
+    Est. CV 0.18-0.21, ~1.5 % past 140°, 40-46 % out. It holds up without mylar inside the sealed chamber
+    (CV 0.18, forward drops from 1.18 to 0.85 of the mean): mylar goes on the cone's underside through the open
+    bottom (it also mirrors from inside, through the clear wall) and inside the hollow shadow cone from the top.
+    Sleeve bottom clears the backplate's raised tabs by ~5 mm (the tip-8 variant would clear by only ~1.3 mm).
+    Diffusion: printed ring ridges (lenticular) on sleeve and cap, to be checked; then optically clear or white
+    resin, or bought tube / diffuser wrap / cap if the print fails.
 
 ## Water loop (DROPPED 2026-12-19: replaced by the AXP90 cooler; design intent, nothing modelled)
 Loop order: pump -> LED block -> heatsink block -> reservoir -> pump. Expected flow 1.2-1.5 L/min (est., from a
