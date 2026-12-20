@@ -221,8 +221,7 @@ through a phone camera.
     underside; cap ridges inside. Rim ring = structural hub; cone 2.5-3 mm (behind mylar, thickness free); sleeve
     ~2 mm (≤1-1.5 if white resin later); four ~4 mm pillars in the sleeve at the stud angles carry the feet.
     Cone's chamber face is a 45° unsupported overhang when inverted: test strip first. Vent hole near the rim.
- Keep the driver and LED leads away
-    from the helix and the coax (switching noise); light itself does not affect the signal.
+    Keep the driver and LED leads away from the helix and the coax (switching noise); light itself does not affect the signal.
 
 ## Water loop (DROPPED 2026-12-19: replaced by the AXP90 cooler; design intent, nothing modelled)
 Loop order: pump -> LED block -> heatsink block -> reservoir -> pump. Expected flow 1.2-1.5 L/min (est., from a
