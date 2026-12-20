@@ -55,7 +55,7 @@ FLOOR = 5.0 - 3.3                                        # 1.7 clamped floor
 CB_D, SMA_D = 12.0 + RESIN_HOLE_COMP, 6.35 + 0.5          # counterbore for nut + washers; 1/4"-36 clearance
 N_RIB, RIB_W, RIB_H0, RIB_H1, RIB_AZ0 = 6, 2.5, BOSS_DEPTH, 0.8, 30.0
 # ── mount: pillars, buttresses, pads on the 80 mm square M2.5 screws ──
-SCREW = 40.0                                             # screws at (+-40, +-40)
+SCREW = 39.0                                             # screws at (+-39, +-39): 80 mm is outer-to-outer, ~78 c-c (user, 2026-12-20)
 U_SCREW = SCREW * np.sqrt(2)                             # 56.6 along the diagonal
 Z_TAB, PAD_T, PAD_R = 6.7, 3.0, 5.0                      # pad sits on the tab top, Ø10 x 3 (slimmed, user)
 PIL_U0, PIL_U1, PIL_HW = R_OUT - 1.0, R_OUT + 3.0, 3.0   # pillar: 3 mm proud of the sleeve, 6 wide

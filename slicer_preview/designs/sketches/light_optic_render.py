@@ -46,7 +46,7 @@ LZ = lambda z: z + LES_Z            # noqa: E731  lamp z (mm above the emitter) 
 # optic geometry (designs/light_optic_v1.py), lamp frame
 R_HOLE, Z_TIP, CONE_JOIN_R = 9.0, 12.0, 37.0
 Z_BOSS_BOT, FLOOR, Z_TOP = 40.0, 1.7, 45.0
-SCREWS = [(sx * 40.0, sy * 40.0) for sx in (-1, 1) for sy in (-1, 1)]
+SCREWS = [(sx * 39.0, sy * 39.0) for sx in (-1, 1) for sy in (-1, 1)]
 Z_PAD_TOP = 9.7
 
 

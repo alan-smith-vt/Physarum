@@ -64,7 +64,7 @@ CRIMPED = {(1, 'lo'), (2, 'lo')}   # [TR] pipes 2 and 3 end their base leg in a 
 FAN = 92.0; FAN_T = 15.0; FAN_HOLE = 82.5  # [TR] 92 x 92 x 15; [USER] holes ~82, standard 82.5
 FAN_BORE = 89.0; FAN_HUB = 38.0; FAN_BLADES = 9   # [PHOTO]
 FAN_Z1 = FIN_Z1; FAN_Z0 = FIN_Z1 - FAN_T
-STUD = 40.0                        # [USER] the CPU-plate screws sit on an 80 x 80 mm square
+STUD = 39.0                        # [USER] CPU-plate screws: 80 mm outer-to-outer, ~78 c-c (2026-12-20)
 BRACKET_T = 1.5                    # [PHOTO]
 
 # ── LED stack, z > 0 ──

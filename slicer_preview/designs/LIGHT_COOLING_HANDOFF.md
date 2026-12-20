@@ -251,7 +251,14 @@ through a phone camera.
     Mount (user): feet from the four sleeve pillars to the cooler's CPU-plate screws (80 mm square, at ±40, ±40);
     each Ø12 × 3 mm foot pad sits on the backplate tab under the same nut, so the lamp + helix stay one unit with
     the cooler. Screws are M2.5 (user) with 5.5 mm clear above today's nuts: pad 3 + nut 2 leaves 2.5 mm. Pad hole
-    Ø3.25 in the model (Ø2.9 + print allowance). The rig connection comes
+    Ø3.25 in the model (Ø2.9 + print allowance).
+    **Correction (user, 2026-12-20): the screws are 80 mm outer-to-outer, ~78 mm centre-to-centre** (the first print's
+    pads at ±40 were drilled out to fit). Model, sketch and render now use ±39.
+    Mylar on the first print (user): it jumped onto the cone from ~1 cm away while the CA was wet (static on the PET
+    film, not the glue), so it went on with wrinkles; still reflects. Next time: discharge the film (damp cloth / touch
+    grounded metal), tack one straight edge, roll it on, then glue the rest; or pre-form the cone with the glue tab
+    off the part and fit it as one piece. CA fumes can frost (bloom) the film and clear resin: thin double-sided tape
+    or low-bloom CA. The rig connection comes
     later through a separate load path (fan holes or another CPU-plate pattern). Sketch: sketches/lamp_optic_v1_sketch.py.
     Keep the driver and LED leads away from the helix and the coax (switching noise); light itself does not affect the signal.
 
