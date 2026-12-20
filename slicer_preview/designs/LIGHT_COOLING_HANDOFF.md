@@ -1,18 +1,48 @@
-# Omni light: LED, driver and water cooling. Handoff, 2026-11-12
+# Omni light: LED, driver and cooling. Handoff, updated 2026-12-20
 
-Planning session only (2026-11-11/12). Nothing is designed in code, printed or tested yet. Earlier decisions on the
-light (continuous, DeWalt belt pack, low-profile head on the GoPro, optional add-on) are in the docstring of
-`sketches/light_cone_stack_render.py` and are not repeated here.
+Started as a planning note (2026-11-11/12); the sections further down are the history, newest additions at the
+end of "Mockup on the AXP90 cooler". This status block is current. Numbers marked **(est.)** are estimates.
 
-Numbers marked **(est.)** are back-of-envelope estimates from this session, not measurements or datasheet values.
+## Status 2026-12-20
 
-## Next step
-First run planned for 2026-11-17 (see "First bench run" below). Then bench test the LED and driver: bench supply -> LDH-65-1750W -> CXB3590, LED on the 69 mm heatsink with a fan.
-The test has to answer three things (see "Bench test" below): how dimming behaves above 17.7 V input, whether DIM-
-may share a ground with the input, and where the output sags at low input voltage.
+**Working prototype.** CXB3590 on the AXP90-X36 cooler (backplate + 50 mm glass + wire spacers), LDH-65-1750W
+driver, optic v1 printed in clear-blue resin (`designs/light_optic_v1.py`, single print upside down, mylar on the
+cone underside, helix boss with the SMA bulkhead). The user calls it a tentative success. The first print's feet
+were drilled out: the CPU-plate screws are ~78 mm c-c (80 outer-to-outer); the model now uses ±39.
 
-## Parts chosen
-Purchase status was not recorded: check with the user what has actually been ordered.
+**Bench results that close the open questions:**
+- DIM- to Vin- inside the driver: ~6 Ω both ways; shared ground confirmed powered (no OVP latch). The 12 V buck
+  feeds the pot directly.
+- Dimming works at 21 V input (fresh DeWalt pack range): the 17.7 V datasheet limit is not a problem in practice.
+- GNSS (separate note, `power_board/docs/GNSS_TESTS.md`): the board must not sit inside the case next to the Pi /
+  power board; outside the case it fixes on Pi power. It gets its own printed shell on the side of the rig.
+
+**Production wiring (decided):** belt/backpack case with DeWalt pack -> adapter (switch + fuse, 10 A blade) ->
+low-voltage cutoff (~15 V off / ~16.5 V on) -> driver + LM2596 buck set to 12.0 V (trimmer glued) -> fan and pot
+(2.2 k above a 10 k pot, low end on common ground). XT30 on the battery lead. A 6-wire bundle up the stick:
+LED+/LED- (18 AWG silicone), fan +12/GND, DIM+/DIM- (thin). No connector between driver and LED. Thermal switch
+KSD9700 75 °C normally open on the copper base beside the LED ceramic, under the glass on a 0.5 mm thermal pad,
+across DIM+/DIM- at the head (never in series with the LED: OVP latch + hot-plug).
+
+**Ordered 2026-12-20 (Amazon):** DeWalt 20V 2 × 8 Ah + charger; 2-pack DeWalt 20V adapter with switch + fuse
+(12 AWG; swap its fuse for a 10 A blade, standard ATO size, from the roommate's car kit); 12-36 V low-voltage
+cutoff 2-pack (XH-M609 type); Amass XT30 pigtails (16 AWG, 6); 18 AWG silicone hook-up wire, 6 colours;
+uxcell KSD9700 75 °C N.O. (5); Amazon Basics double-sided tape 1/2" (for the mylar); blue painter's tape;
+**Siraya Tech Craft Ultra-Clear resin** (1 kg) for the production optic. Already owned: LM2596 bucks, 10 k pot.
+Not ordered: a spare LDH-65-1750W (Mouser 709-LDH-65-1750W; next batch was due 2027-01-29).
+
+**Next:**
+1. **Exposure test for the Siraya Ultra-Clear** before printing the optic: the 2.3 s in `light_optic_v1.py` is
+   for the clear-blue + Tenacious 75/25 blend, not this resin. Then reprint the optic (±39 screws) in it.
+2. Mylar on the reprint: discharge the film, tack one edge, roll on, then glue/tape the rest (see the note below);
+   double-sided tape instead of CA (CA fumes bloom on mylar and clear resin).
+3. Set the bucks to 12.0 V and lock the trimmers; set the cutoff; wire the belt case and the 6-wire bundle.
+4. Long full-power run (20-30 min, fan on): IR-read the copper base beside the LED and the backplate tabs under
+   the resin feet. 75 °C trip vs base temperature margin; resin feet should stay under ~55-60 °C.
+5. Design: driver/belt case, the mount from the head to the rig (fan holes or another CPU-plate pattern), the
+   GNSS shell. Then verification renders of the three test sites if wanted (`sketches/light_test_cases_sketch.py`).
+
+## Parts chosen (2026-11 plan; see Status above for what was ordered)
 
 | Part | Choice | Source | Notes |
 |---|---|---|---|
