@@ -54,8 +54,10 @@ Datasheets are in `C:\Users\Alan\Downloads\`: `XLamp_CXB3590.pdf` and `LDH-65-sp
 - **Measured 2026-12-20 (user): DIM- (white) to Vin- (black) = ~6 Ω, the same both ways** (driver unpowered): a plain
   low-resistance internal connection, so DIM- effectively *is* input ground and the non-isolated 12 V buck can feed
   the pot. User recalls (unverified, ~Oct-Nov) an over-voltage trip when a shared ground was tried; an OVP trip needs
-  the LED side open, so a loose LED lead or DIM- touching Vo- is the likelier cause. Pending: 2-min powered check
-  (LED connected first, 5 A limit, buck -> pot, DIM- on input ground, sweep the pot; no latch-off = confirmed).
+  the LED side open, so a loose LED lead or DIM- touching Vo- is the likelier cause. **Confirmed 2026-12-20:**
+  9 V battery + pot with its negative / DIM- tied to the supply and driver input black (5-way WAGO, jumper to the
+  supply's clip), 15 V / 5 A limit, pot swept full range: smooth dimming, no latch-off. The shared ground works
+  (the remembered trip was something else), so the 12 V buck can feed the pot directly.
 - Production wiring (user, 2026-12-20): driver, buck, cutoff and fuse in a belt/backpack case; a 6-wire bundle up
   the stick: LED+/LED- (18 AWG), fan +12/GND, DIM+/DIM- (thin). Thermal switch (KSD9700, normally open, 75 °C) on
   the copper base beside the LED ceramic, under the glass on a 0.5 mm thermal pad (2.4 mm switch in the 2.8 mm gap),
