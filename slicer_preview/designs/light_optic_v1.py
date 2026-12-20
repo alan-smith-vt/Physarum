@@ -1,0 +1,129 @@
+"""Light optic v1: one clear-resin print over the AXP90 light head, 2026-12-19 (geometry: LIGHT_COOLING_HANDOFF.md,
+sketch: designs/sketches/lamp_optic_v1_sketch.py).
+
+Lamp frame: z = mm above the LED's emitting surface (backplate top 5.2, backplate tab top 6.7 at the screws), r from
+the lamp axis. Printed UPSIDE DOWN: the flat cap top (lamp z = Z_TOP) is on the build plate, print y = Z_TOP - z.
+  - cone: 45 deg off the axis, mylar on its underside (applied after printing), Ø18 hole at z 12, even 2.75 mm wall;
+    joins the inside of the shell's chamfer at r ~37, z ~40. Chamber-side face is a 45 deg overhang in print (no
+    supports possible inside: user accepted, test strip). Cable slot along -x, open to the Ø18 hole, out to r 21.
+    Three Ø3 vents near its top, under the mylar, so the chamber is not a suction cup while printing.
+  - shell: flat cap (Ø70 flat, 2 mm), 7 mm 45 deg chamfer, sleeve Ø84 / Ø80 down to z 12, even 2 mm wall, no solid
+    corner (a thick clear corner glows as a ring). Ring ridges (lenticular diffuser): outside of the sleeve and the
+    cap's underside, 0.4 mm pitch, 0.15 mm tall, rounded. None on the chamfer (it faces down in print).
+  - cap underside: Ø35 boss (5 mm with the cap) for the helix's SMA bulkhead; counterbore Ø12 from the flat top to a
+    1.7 mm floor (5 mm spare thread - 3.3 mm nut + flat + spring washer, user), hole for the 1/4"-36 thread; six
+    tapered ribs out to the chamfer, clear of the cable's azimuth (-x).
+  - four pillars (outside the sleeve, at the 45 deg azimuths) each carry a 45 deg buttress down to a foot pad on a
+    backplate tab, under the same M2.5 nut as the CPU plate (80 mm square, user), so lamp + helix stay one unit with
+    the cooler. The pad's nut sits in a recess with a 45 deg roof, open on the lamp-top side for a nut driver.
+Holes are drawn +RESIN_HOLE_COMP (print ~0.35 under). Everything is self-supporting in this orientation.
+
+Viewer: python generate.py light_optic_v1.  Print: python to_goo.py light_optic_v1 --gpu.  Clear blue + Tenacious.
+"""
+import numpy as np
+from geometry import implicit_piece
+
+SUPPORTS = False
+EXPOSURE_S = 2.3                 # clear blue + Tenacious (v4 cartridges)
+BOTTOM_EXPOSURE_S = 20.0
+RESIN_HOLE_COMP = 0.35
+
+# ── optic (mm, lamp frame) ──
+R_HOLE, Z_TIP, R_RIM = 9.0, 12.0, 40.0
+T_CONE, T_SLV, T_CAP = 2.75, 2.0, 2.0
+Z_RIM = Z_TIP + (R_RIM - R_HOLE)                         # 43: cap underside
+Z_TOP = Z_RIM + T_CAP                                    # 45: flat top, on the plate
+R_OUT = R_RIM + T_SLV                                    # 42
+CHAMF = 7.0
+K_IN = T_SLV * np.tan(np.radians(22.5))                  # inner chamfer offset for an even wall
+Z_CH_O, Z_CH_I = Z_TOP - CHAMF, Z_TOP - CHAMF - K_IN     # 38, 37.17: where the chamfers meet the sleeve
+DZ_CONE = T_CONE * np.sqrt(2)                            # vertical thickness of the 45 deg wall
+R_FLAT_I = R_RIM - (Z_RIM - Z_CH_I)                      # 34.2: where the cap's underside meets the inner chamfer
+RIDGE_P, RIDGE_H = 0.4, 0.15
+# ── cable slot, vents ──
+SLOT_W, SLOT_R = 3.0 + RESIN_HOLE_COMP, 21.0
+VENT_R, VENT_D, VENT_AZ = 32.0, 3.0 + RESIN_HOLE_COMP, (0.0, 120.0, 240.0)   # clear of the slot (-x) and the ribs
+# ── boss, SMA bulkhead (user: thread 11 + 2 mm hex; nut stack 3.3 compressed; 5 mm spare with the helix seated) ──
+BOSS_R, BOSS_DEPTH = 17.5, 3.0                           # below the cap: 5 mm total
+FLOOR = 5.0 - 3.3                                        # 1.7 clamped floor
+CB_D, SMA_D = 12.0 + RESIN_HOLE_COMP, 6.35 + 0.5          # counterbore for nut + washers; 1/4"-36 clearance
+N_RIB, RIB_W, RIB_H0, RIB_H1, RIB_AZ0 = 6, 2.5, BOSS_DEPTH, 0.8, 30.0
+# ── mount: pillars, buttresses, pads on the 80 mm square M2.5 screws ──
+SCREW = 40.0                                             # screws at (+-40, +-40)
+U_SCREW = SCREW * np.sqrt(2)                             # 56.6 along the diagonal
+Z_TAB, PAD_T, PAD_R = 6.7, 3.0, 6.0                      # pad sits on the tab top, Ø12 x 3
+PIL_U0, PIL_U1, PIL_HW = R_OUT - 1.0, R_OUT + 4.0, 4.0   # pillar: 4 mm proud of the sleeve, 8 wide
+BUT_HW = PAD_R                                           # buttress half-width (= pad radius)
+M25_D = 2.9 + RESIN_HOLE_COMP
+NUT_LAND_D, NUT_DRV_D = 6.8 + RESIN_HOLE_COMP, 10.0      # flat landing for the nut + washer, driver clearance
+
+HALF = U_SCREW / np.sqrt(2) + PAD_R + 0.5                # 46.5: plate footprint half-size
+SIZE_Y = Z_TOP - Z_TAB                                   # 38.3 print height
+
+
+def _ridge(s):
+    """Rounded ridge height at coordinate s (mm), RIDGE_P pitch."""
+    q = (np.mod(s, RIDGE_P) - RIDGE_P / 2) / (RIDGE_P / 2)
+    return RIDGE_H * np.sqrt(np.clip(1 - q * q, 0, 1))
+
+
+def optic(x, y, z):
+    X, Y = x - HALF, z - HALF                             # lamp x, lamp y (plate plane, centred)
+    zl = Z_TOP - y                                       # lamp height of this layer (scalar)
+    r = np.sqrt(X * X + Y * Y)
+    solid = np.zeros_like(r, dtype=bool)
+
+    # shell: flat cap + 45 deg chamfer + sleeve, even wall; ridges outside the sleeve and under the cap
+    if Z_TIP <= zl <= Z_TOP:
+        r_out = R_OUT - max(zl - Z_CH_O, 0.0)
+        r_in = R_RIM - max(zl - Z_CH_I, 0.0) if zl < Z_RIM else -1.0
+        if zl <= Z_CH_O:
+            r_out = r_out + _ridge(zl)                       # lenticular rings on the sleeve's outside
+        solid |= (r <= r_out) & (r >= r_in)
+    if Z_RIM - RIDGE_H <= zl < Z_RIM:                        # concentric rings under the cap
+        solid |= (r > BOSS_R) & (r < R_FLAT_I) & (zl >= Z_RIM - _ridge(r))
+
+    # cone: underside z = Z_TIP + (r - R_HOLE), 2.75 mm wall above it, clipped by the shell's inside
+    zu = Z_TIP + (r - R_HOLE)
+    cone = (zl >= zu) & (zl <= zu + DZ_CONE) & (r >= R_HOLE) & (zl <= Z_RIM) \
+        & (r <= R_OUT - max(zl - Z_CH_O, 0.0))            # never past the chamfer's outside
+    solid |= cone
+
+    # boss and ribs under the cap
+    if Z_RIM - BOSS_DEPTH <= zl < Z_RIM:
+        solid |= r <= BOSS_R
+        r_end = R_FLAT_I - 0.5                                # runs into the chamfer
+        h_rib = RIB_H0 - (RIB_H0 - RIB_H1) * np.clip((r - BOSS_R) / (r_end - BOSS_R), 0, 1)
+        for k in range(N_RIB):
+            a = np.radians(RIB_AZ0 + 360.0 / N_RIB * k)
+            t = -X * np.sin(a) + Y * np.cos(a); u = X * np.cos(a) + Y * np.sin(a)
+            solid |= (np.abs(t) <= RIB_W / 2) & (u >= BOSS_R - 1) & (u <= r_end + 1.5) & (zl >= Z_RIM - h_rib)
+
+    # pillars + buttresses + pads at the four diagonal azimuths
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            u = (sx * X + sy * Y) / np.sqrt(2); t = (sx * X - sy * Y) / np.sqrt(2)
+            pil = (u >= PIL_U0) & (u <= PIL_U1) & (np.abs(t) <= PIL_HW) & (zl >= Z_TIP) \
+                & (zl <= Z_CH_O - 4.0 + (PIL_U1 - u))           # 45 deg top running into the chamfer
+            u_out = U_SCREW + PAD_R
+            z_bot = np.where(u >= U_SCREW - PAD_R, Z_TAB, Z_TAB + 1.0)   # only the pad touches the tab
+            but = (u >= PIL_U0) & (np.abs(t) <= BUT_HW) & (zl >= z_bot) & (zl <= Z_TAB + PAD_T + (u_out - u)) \
+                & ((u <= U_SCREW) | ((u - U_SCREW) ** 2 + t * t <= PAD_R ** 2))
+            ds = np.sqrt((u - U_SCREW) ** 2 + t * t)
+            nut = (zl >= Z_TAB + PAD_T) & (ds < np.minimum(NUT_LAND_D / 2 + (zl - Z_TAB - PAD_T), NUT_DRV_D / 2))
+            solid |= (pil | but) & ~nut
+            solid &= ~(ds < M25_D / 2)
+
+    # holes: Ø18 cone hole, counterbore + SMA hole, cable slot, vents
+    solid &= ~((r < R_HOLE) & (zl < Z_RIM - BOSS_DEPTH))
+    if zl > Z_RIM - BOSS_DEPTH + FLOOR:
+        solid &= ~(r < CB_D / 2)
+    solid &= ~(r < SMA_D / 2)
+    solid &= ~((X < 0) & (-X <= SLOT_R) & (np.abs(Y) <= SLOT_W / 2) & (zl < Z_RIM - BOSS_DEPTH))
+    for a in VENT_AZ:
+        cx, cy = VENT_R * np.cos(np.radians(a)), VENT_R * np.sin(np.radians(a))
+        solid &= ~(((X - cx) ** 2 + (Y - cy) ** 2 < (VENT_D / 2) ** 2) & (zl < Z_RIM - 0.5))
+    return solid
+
+
+PIECES = [implicit_piece(2 * HALF, SIZE_Y, 2 * HALF, optic, x0=-HALF, z0=-HALF)]
