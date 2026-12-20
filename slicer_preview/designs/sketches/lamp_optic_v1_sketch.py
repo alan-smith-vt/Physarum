@@ -61,23 +61,17 @@ def section(ax):
     ax.add_patch(Rectangle((-rb, zb), 2 * rb, hb, fc='#333', ec='k'))
     ax.add_patch(Rectangle((-r, zb + hb), 2 * r, h - hb, fc='none', ec='k', hatch='//'))
     ax.text(r + 2, zb + 30, 'helix Ø25 × 60\n(base Ø27.5)', fontsize=8)
-    # cable: bulkhead -> down through the chamber to the slot by the hole -> under the mylar up the underside
-    # -> (b) out through a notch at the top of the sleeve, down the outside;  (a) alternative: straight out under
-    # the sleeve's bottom edge, across the bright zone above the window
-    zi = lambda rr: Z_TIP + (rr - R_HOLE) + T + 0.9                                         # noqa: E731
-    zu = lambda rr: Z_TIP + (rr - R_HOLE) - 0.9                                             # noqa: E731
-    path = [(-3, Z_RIM - 6), (-6, Z_RIM - 12), (-9, zi(14)), (-12, zi(12)), (-10.8, Z_TIP + 1.0),
-            (-12, zu(12)), (-37.5, zu(37.5)), (-40.8, Z_RIM - 3.2), (-42.5, Z_RIM - 6), (-42.5, 4), (-62, 4)]
-    ax.plot(*zip(*path), color='#8e44ad', lw=2.2)
-    ax.plot([-12, -30, -41, -62], [zu(12), Z_TIP - 1.5, Z_TIP - 2.5, Z_TIP - 2.5], color='#8e44ad', lw=1.2, ls=':')
-    ax.text(-64, Z_TIP - 6.5, '(a) alt.: out under the sleeve\n(crosses the bright zone)', fontsize=7.5,
-            color='#8e44ad')
-    ax.text(-64, Z_RIM + 2, '(b) notch at the top\nof the sleeve, then\ndown the outside', fontsize=7.5,
-            color='#8e44ad')
-    ax.annotate('slot open to the Ø18 hole\n(cable lays in sideways)', xy=(-10.8, Z_TIP + 1.2), xytext=(-60, 31),
-                fontsize=8, color='#8e44ad', arrowprops=dict(arrowstyle='->', color='#8e44ad'))
-    ax.annotate('under the mylar', xy=(-26, zu(26)), xytext=(-60, 22), fontsize=8, color='#8e44ad',
-                arrowprops=dict(arrowstyle='->', color='#8e44ad'))
+    # cable (user, 2026-12-19): straight from the bulkhead, through the cone wall (slot open to the Ø18 hole, so
+    # it lays in sideways; mylar patched over the slot around it), across under the cone, out under the sleeve's
+    # bottom edge and down the side of the cooler, on an azimuth clear of the backplate arms and the feet
+    zc = Z_TIP + (20 - R_HOLE)                                     # where the line crosses the cone wall
+    path = [(-2, Z_RIM - 6), (-20, zc), (-41, 8.0), (-49, 5.5), (-49, -12)]
+    ax.plot(*zip(*path), color='#c0392b', lw=2.4)
+    ax.plot([-R_HOLE - 0.5, -21.5], [Z_TIP - 0.5, Z_TIP + 12], color='#c0392b', lw=6, alpha=0.25)
+    ax.annotate('slot in the cone, open to the Ø18 hole\n(cable lays in; mylar patched around it)',
+                xy=(-16, Z_TIP + 6), xytext=(-64, 33), fontsize=8, color='#c0392b',
+                arrowprops=dict(arrowstyle='->', color='#c0392b'))
+    ax.text(-64, 0, 'out under the sleeve\n(6.8 mm gap), down\nthe side of the cooler', fontsize=8, color='#c0392b')
     # mount option: feet to the studs
     for s in (-1, 1):
         ax.add_patch(Rectangle((s * R_RIM if s > 0 else -STUD_R - 4, Z_TIP - 0.5), STUD_R + 4 - R_RIM, 2.5,
@@ -95,7 +89,7 @@ def section(ax):
         ax.text(66, z, lab, fontsize=8, va='center')
     ax.set_xlim(-66, 82); ax.set_ylim(-12, Z_RIM + BOSS_H + HELIX[1] + 6); ax.set_aspect('equal'); ax.grid(alpha=0.2)
     ax.set_title('Section (mm above the LED surface). blue = clear resin, grey line = mylar (underside only),\n'
-                 'cream = ring-ridged diffuser (sleeve + cap), purple = RG316', fontsize=10)
+                 'cream = ring-ridged diffuser (sleeve + cap), red = RG316 route', fontsize=10)
 
 
 def top(ax):
@@ -111,13 +105,15 @@ def top(ax):
     ax.add_patch(Circle((0, 0), BOSS_R, fc=C_RES, ec='k')); ax.add_patch(Circle((0, 0), CB_R, fc='#9cc3e5', ec='k'))
     ax.add_patch(Circle((0, 0), HOLE_R, fc='w', ec='k'))
     ax.add_patch(Circle((0, 0), R_HOLE, fc='none', ec='k', ls=':'))
-    ax.add_patch(Wedge((0, 0), R_HOLE + 14, 177, 183, width=14, fc='#8e44ad', alpha=0.5))
+    ax.add_patch(Wedge((0, 0), 21.5, 177, 183, width=21.5 - R_HOLE, fc='#c0392b', alpha=0.6))
+    ax.plot([-21.5, -49], [0, 0], color='#c0392b', lw=2)
     for sx in (-1, 1):
         for sy in (-1, 1):
             ax.add_patch(Circle((sx * 39, sy * 39), 3.2, fc='#7f8c8d', ec='k'))
             ax.plot([sx * 28.3, sx * 39], [sy * 28.3, sy * 39], color='#16a085', lw=5, alpha=0.5)
-    ax.text(0, -R_RIM - 6, 'Ø80 rim; ribs on top of the cap; dotted = Ø18 hole below; purple = cable slot',
+    ax.text(0, -R_RIM - 6, 'Ø80 rim; ribs on top of the cap; dotted = Ø18 hole below; red = cable slot + run',
             ha='center', fontsize=8)
+    ax.text(-54, 3, 'cable', fontsize=8, color='#c0392b')
     ax.text(41, 41, 'stud', fontsize=8)
     ax.set_xlim(-55, 55); ax.set_ylim(-55, 55); ax.set_aspect('equal'); ax.grid(alpha=0.2)
     ax.set_title('Top view (mount feet to the 4 studs, green, = option)', fontsize=10)
@@ -148,6 +144,6 @@ if __name__ == '__main__':
     gs = fig.add_gridspec(1, 3, width_ratios=[1.5, 1, 0.8])
     section(fig.add_subplot(gs[0])); top(fig.add_subplot(gs[1])); details(fig.add_subplot(gs[2]))
     fig.suptitle('Optic v1, single clear-blue print (sketch for direction): 45° mylar cone, Ø18 hole at 12, Ø80 rim at '
-                 f'{Z_RIM:.0f}; ridged sleeve + cap; helix boss with SMA bulkhead; cable under the mylar', fontsize=13)
+                 f'{Z_RIM:.0f}; ridged sleeve + cap; helix boss with SMA bulkhead; straight cable route', fontsize=13)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
     out = OUT / 'optic_v1_sketch.png'; fig.savefig(out, dpi=65); print(out)

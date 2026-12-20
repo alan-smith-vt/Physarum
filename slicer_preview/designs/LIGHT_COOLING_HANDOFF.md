@@ -212,10 +212,16 @@ through a phone camera.
     disturbing the wiring. Clamped floor = 5 mm − (nut + washers, ~3-3.5 mm) ≈ 1.5-2 mm: measure the stack.
     Boss Ø35 × 5 mm with a ~Ø12 counterbore down to that floor, ribs into the cap underneath.
     Hole ~Ø6.85 in the model (vertical holes print ~0.35 under).
-    Cable route: boss → down the cone's inner wall → through a slit in the cone (open to the Ø18 hole so the cable
-    lays in sideways, no threading the connector) → along the underside **under the mylar** (the mylar wraps over
-    the slit and the cable, so the mirror stays continuous) → out under the sleeve's bottom edge (~6.8 mm gap to
-    the backplate). Only the short run inside the chamber shades anything. Keep the driver and LED leads away
+    Cable route (user, superseding the under-the-mylar route): a straight run from the bulkhead across the
+    chamber, through the cone wall at r ~20 (slot open to the Ø18 hole so the cable lays in sideways; mylar patched
+    around it), across under the cone, out under the sleeve's bottom edge (~6.8 mm gap) and down the side of the
+    cooler, on an azimuth clear of the backplate arms and the feet (e.g. along ±x). Shades ~1.3 % (chamber run) +
+    ~0.5 % (under the cone) of the LED's rays on their first pass (est.).
+    Structure (2026-12-19): print upside down, cap flat on the plate; boss, ribs and thickening on the cap's
+    underside; cap ridges inside. Rim ring = structural hub; cone 2.5-3 mm (behind mylar, thickness free); sleeve
+    ~2 mm (≤1-1.5 if white resin later); four ~4 mm pillars in the sleeve at the stud angles carry the feet.
+    Cone's chamber face is a 45° unsupported overhang when inverted: test strip first. Vent hole near the rim.
+ Keep the driver and LED leads away
     from the helix and the coax (switching noise); light itself does not affect the signal.
 
 ## Water loop (DROPPED 2026-12-19: replaced by the AXP90 cooler; design intent, nothing modelled)
