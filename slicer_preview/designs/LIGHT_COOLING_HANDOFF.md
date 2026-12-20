@@ -200,6 +200,11 @@ through a phone camera.
     Sleeve bottom clears the backplate's raised tabs by ~5 mm (the tip-8 variant would clear by only ~1.3 mm).
     Diffusion: printed ring ridges (lenticular) on sleeve and cap, to be checked; then optically clear or white
     resin, or bought tube / diffuser wrap / cap if the print fails.
+  - **Shadow cone dropped (user, same day: hard to mount the helix, inner mylar hard to reach).** Without it the
+    results are the same or slightly better: hole Ø18, cone 45°, tip 12 mm, rim Ø80 at 43 mm above the emitter,
+    sleeve 12 → 43: CV 0.15-0.16, ~2 % past 140°, 42-46 % out, forward 0.86-1.03 of the mean, whether or not the
+    cone's top side is mirrored. The helix (Ø25 × 60, base Ø27.5, user) sits on a thickened solid boss at the cap
+    centre, with a small hole for its SMA cable; the boss is modelled as absorbing.
 
 ## Water loop (DROPPED 2026-12-19: replaced by the AXP90 cooler; design intent, nothing modelled)
 Loop order: pump -> LED block -> heatsink block -> reservoir -> pump. Expected flow 1.2-1.5 L/min (est., from a

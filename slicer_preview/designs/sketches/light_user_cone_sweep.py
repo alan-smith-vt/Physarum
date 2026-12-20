@@ -33,7 +33,8 @@ import light_cylinder_sweep as C                        # noqa: E402
 xp = H.xp
 Z0 = H.Z_WIN1
 R_RIM = 40.0; R_SH = 13.5                               # [USER] Ø80 cone, Ø27 shadow cone
-ANT_D, ANT_H = 25.0, 60.0                               # [GUESS] helix
+ANT_D, ANT_H = 25.0, 60.0                               # [USER] helix Ø25 x 60
+ANT_BASE = 27.5                                         # [USER] its base
 TAU, RHO, REFL = C.TAU, C.RHO, C.REFL
 INF = float('inf')
 
@@ -86,7 +87,7 @@ def valid(r_hole, alpha_b, z_tip, alpha_s):
     return True
 
 
-def trace(O, D, g, r_hole, alpha_b, z_tip, alpha_s, sleeve=False, inner_mirror=True):
+def trace(O, D, g, r_hole, alpha_b, z_tip, alpha_s, sleeve=False, inner_mirror=True, shadow=True):
     """inner_mirror=False: the big cone's top side and the shadow cone absorb (worst case, no mylar inside)."""
     tb, ts, z_rim, z_as = geometry(r_hole, alpha_b, z_tip, alpha_s)
     c0b = r_hole - z_tip * tb
@@ -96,10 +97,13 @@ def trace(O, D, g, r_hole, alpha_b, z_tip, alpha_s, sleeve=False, inner_mirror=T
         if len(O) == 0:
             break
         n = len(O)
+        ant = xp.minimum(cyl_t(O, D, ANT_D / 2, z_rim, z_rim + ANT_H), plane_t(O, D, z_rim + ANT_H, 0, ANT_D / 2))
+        if not shadow:                                  # no shadow cone: the antenna's boss (Ø ANT_BASE) absorbs
+            ant = xp.minimum(ant, plane_t(O, D, z_rim, 0, ANT_BASE / 2))
         ts_ = dict(big=cone_t(O, D, c0b, tb, z_tip, z_rim),
-                   sh=cone_t(O, D, -z_as * ts, ts, z_as, z_rim),
-                   cap=plane_t(O, D, z_rim, R_SH, R_RIM),
-                   ant=xp.minimum(cyl_t(O, D, ANT_D / 2, z_rim, z_rim + ANT_H), plane_t(O, D, z_rim + ANT_H, 0, ANT_D / 2)),
+                   sh=cone_t(O, D, -z_as * ts, ts, z_as, z_rim) if shadow else xp.full(n, INF),
+                   cap=plane_t(O, D, z_rim, R_SH if shadow else ANT_BASE / 2, R_RIM),
+                   ant=ant,
                    sl=cyl_t(O, D, R_RIM, z_tip, z_rim) if sleeve else xp.full(n, INF))
         t = xp.minimum(xp.minimum(xp.minimum(ts_['big'], ts_['sh']), xp.minimum(ts_['cap'], ts_['ant'])), ts_['sl'])
         hit = xp.isfinite(t)
