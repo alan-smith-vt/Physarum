@@ -46,12 +46,48 @@ quick mount on the GoPro case is shelved (too risky for a ~400-500 g head on a l
 mount becomes a pain point. To check while designing: the four posts sit ~57 mm from the GoPro's centre, close to
 both 360 lenses: keep them thin and on the lens stitch line if possible, and look at them in a camera render.
 
+**GoPro obstruction (photos 2026-12-20, user + review):** in the 360 frames the fan/cooler fills everything above
+~30-40° elevation (~20 % of the sphere, est.; fan underside ~30-35 mm above the lenses, from the frames, unmeasured),
+and the posts (3 on the prototype: one cage screw is seized, round standoffs give no grip) cut full-height stripes
+mid-lens. Raising the head ~100 mm more (est.) moves the fan edge to ~65-70° (~4-5 % blocked); turning the GoPro 45°
+puts half the posts on the stitch line. Plan (user): keep today's ~100 mm totem pole first, then decide whether a
+quick release or a taller / post-less mount is worth the work. Costs of going 200 mm: a more awkward stack, the 2 ft
+SMA cable instead of the 1 ft one, and permanently worse GoPro shots when the light / GNSS aren't needed (posts are
+not quick release). If extended: one ~200 mm M4 threaded rod through both standoffs (confirmed threaded all the
+way through), nutted at both ends, not a short coupler. First alternative to the permanent posts (user): a quick
+release at the base of the posts; it puts a printed part in the primary load path (risk + complexity), so it may
+be machined later. **Chosen (user, 2026-12-20): figure-8 spacers** replacing the aluminium spacers under the cage
+cross plate, two offset holes, both screws clamping through it into standoffs (no threads in the part): the cage
+keeps its own screws and the LED stack comes off with 4 M4 screws (today the LED set screws replace the cross-plate
+screws, so changing the LED means taking the lidar/GoPro stack apart). Printed resin first (it will creep), then
+6061 ~4-6 mm from SendCutSend, ~40 at once for the scale-up (one tabbed sheet, or loose parts if they meet the
+minimum size). The offset can put the LED posts on the GoPro stitch line / the 82.5 mm fan pattern.
+
+**Optic foot change for the reprint (user, 2026-12-20):** the stud hex nuts are **7.1 mm across flats** and hit the
+inner wall of the foot's nut recess (the 45° roof / sleeve around it). Partly the ~1.5 mm hole-spacing error (holes
+drilled out; model now ±39), but the nuts are easier to fit with **no resin sleeve around them**: drop the recess
+walls and print the pad cantilevered with needle supports (the sleeve existed only to give the foot a 45° print path).
+
+**Fan clip (2026-12-20):** the fan's screw holes now carry the LED posts, so the cooler's wire clips can't be used.
+`designs/fan_clip.py` (drawing `sketches/fan_clip_sketch.py`): 4 clips (2 + 2 mirrored) from the open CPU-plate
+arm holes (M3 × 6 down into a captive 5.3 square nut under the arm) to a tab in the fan's 8.4 mm flange gap, which
+the post screw passes through. Arm hole y position is eyeballed (~3 mm outside the fan hole): first print is a fit check.
+v1 fitted (user, same day): square nuts fit perfectly; ~1 mm short; the tab's fan-centre side hit the fan's rib
+(runs from the screw boss inward, starting a little under 2.5 mm from the screw); top holes off 1-2 mm with no
+pattern (bend to fit, left as is). **v2 (locked in):** 1 mm longer (pad top to tab centre 33.0), tab's fan-centre
+side thinned to 1.6 mm beyond the hole with a straight edge (no rib slot: the clip must still pivot about the
+screw), full ring kept round the screw. Drawing: `sketches/fan_clip_corner_sketch.py`.
+
 **Tomorrow (2026-12-21), with the user:** (a) the GNSS housing on the lidar rig, outside the Pi / power-board side:
 an attachment glued to the back wall by the battery, or a reprint of that wall; (b) the totem-pole mount above.
 
 **Next:**
 1. **Exposure test for the Siraya Ultra-Clear** before printing the optic: the 2.3 s in `light_optic_v1.py` is
    for the clear-blue + Tenacious 75/25 blend, not this resin. Then reprint the optic (±39 screws) in it.
+   **Bottom exposure (user, 2026-12-20):** the first optic welded to the plate at 20 s and the scraper scratched the
+   top face. A short Ø70 disc test gives a lower bound only (a 38 mm part levers the base harder), so use that
+   bound plus a safety factor, and refine on the real part rather than a tall proxy. Lever off at the new 0.5 mm
+   edge bevel (elephant's-foot compensation, added 2026-12-20), before wash and cure; don't scrape across the face.
 2. Mylar on the reprint: discharge the film, tack one edge, roll on, then glue/tape the rest (see the note below);
    double-sided tape instead of CA (CA fumes bloom on mylar and clear resin).
 3. Set the bucks to 12.0 V and lock the trimmers; set the cutoff; wire the belt case and the 6-wire bundle.
@@ -375,4 +411,8 @@ straight-line pump curve with 6 mm bore tubing).
   Ø30.00, white dam ring Ø32.00; the two solder pads are 4 × 4 mm triangles in opposite corners (top-left and
   bottom-right in the drawing); Tc point Ø1.3 near the top-right corner. Band from the dam to each flat edge is only
   ~1.4 mm, so a ring seal around the dam doesn't fit: seal outside the LED square instead (gasket under the glass).
-- Still unresolved from before: shadows from the light in the tracking cameras' view.
+- ~~Shadows from the light in the tracking cameras' view~~: closed (user, 2026-12-20). The tracking cameras were
+  abandoned for the lidar rig; the light exists only to light the environment for the GoPro photos. Shadows are
+  minimal anyway (near-point source next to the camera). So the visible hot spot on the sleeve (the LED's
+  reflection in the mylar cone, follows the viewer) is cosmetic: the far-field pattern is what counts. Don't trade
+  light output for a more even-looking sleeve.

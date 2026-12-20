@@ -17,8 +17,10 @@ the lamp axis. Printed UPSIDE DOWN: the flat cap top (lamp z = Z_TOP) is on the 
     tapered ribs out to the chamfer, clear of the cable's azimuth (-x).
   - four pillars (outside the sleeve, at the 45 deg azimuths) each carry a 45 deg buttress down to a foot pad on a
     backplate tab, under the same M2.5 nut as the CPU plate (80 mm square, user), so lamp + helix stay one unit with
-    the cooler. The pad's nut sits in a recess with a 45 deg roof, open on the lamp-top side for a nut driver.
-Holes are drawn +RESIN_HOLE_COMP (print ~0.35 under). Everything is self-supporting in this orientation.
+    the cooler. 2026-12-20 (user): no resin round the nut any more (the 7.1 mm hex nuts hit the old recess wall):
+    the buttress is cleared to r 5.5 above each pad, so the pad cantilevers off the web, and three needle supports
+    per pad (printed with the part, snap off) carry the pad's top face from the build plate.
+Holes are drawn +RESIN_HOLE_COMP (print ~0.35 under). Everything else is self-supporting in this orientation.
 
 Viewer: python generate.py light_optic_v1.  Print: python to_goo.py light_optic_v1 --gpu.  Clear blue + Tenacious.
 """
@@ -27,7 +29,7 @@ from geometry import implicit_piece
 
 SUPPORTS = False
 EXPOSURE_S = 2.3                 # clear blue + Tenacious (v4 cartridges)
-BOTTOM_EXPOSURE_S = 20.0
+BOTTOM_EXPOSURE_S = 20.0         # TODO for the Ultra-Clear: as low as still sticks (the Ø70 cap welded at 20 s)
 RESIN_HOLE_COMP = 0.35
 
 # ── optic (mm, lamp frame) ──
@@ -44,6 +46,10 @@ R_FLAT_I = R_RIM - (Z_RIM - Z_CH_I)                      # 34.2: where the cap's
 RIDGE_P, RIDGE_H = 0.4, 0.15
 N_FLUTE = int(round(2 * np.pi * 40.0 / 0.4))             # vertical flutes inside the sleeve, a whole number round
 R_FLUTE = N_FLUTE * 0.4 / (2 * np.pi)                    # radius that makes the arc pitch exactly 0.4 (no seam)
+EF_H, EF_IN = 0.8, 0.5          # elephant's foot (user, 2026-12-20: the first print flared at the flat top's edge):
+                                 # the outline steps in by up to 0.5 mm over the first 0.8 mm off the plate; this also
+                                 # leaves a lip for the scraper
+NEEDLES = True                   # False: no print supports (the render mesh)
 RIDGES = True                    # False: smooth shell (the render mesh; Blender adds the rings as a bump map)
 # ── cable slot, vents ──
 SLOT_W, SLOT_R = 3.0 + RESIN_HOLE_COMP, 21.0
@@ -61,7 +67,13 @@ Z_TAB, PAD_T, PAD_R = 6.7, 3.0, 5.0                      # pad sits on the tab t
 PIL_U0, PIL_U1, PIL_HW = R_OUT - 1.0, R_OUT + 3.0, 3.0   # pillar: 3 mm proud of the sleeve, 6 wide
 BUT_HW = 3.0                                             # buttress web half-width: 6 mm, widening into the pad
 M25_D = 2.9 + RESIN_HOLE_COMP
-NUT_LAND_D, NUT_DRV_D = 6.8 + RESIN_HOLE_COMP, 9.0       # flat landing for the nut + washer, driver clearance
+NUT_CLR_R = 5.5                                          # nothing above the pad inside this: 7.1 AF nut (8.2 corners)
+                                                         # + a nut driver / socket (user, 2026-12-20)
+# needle supports under each pad's top face (print: hanging from the build plate down to the pad)
+NEEDLE_N, NEEDLE_DS, NEEDLE_R, NEEDLE_TIP_R = 3, 3.4, 0.9, 0.3   # 3 round the screw, Ø1.8, Ø0.6 contact
+NEEDLE_TIP_L = 1.5                                       # cone length at the pad
+NEEDLE_BASE_T, NEEDLE_BASE_R = 1.0, NEEDLE_DS + 1.6       # disc on the build plate
+NEEDLE_RING_DZ, NEEDLE_RING_H, NEEDLE_RING_W = 8.0, 1.0, 0.8   # bracing rings through the 3 needles
 
 HALF = U_SCREW / np.sqrt(2) + PAD_R + 0.5                # 46.5: plate footprint half-size
 SIZE_Y = Z_TOP - Z_TAB                                   # 38.3 print height
@@ -83,7 +95,7 @@ def optic(x, y, z):
 
     # shell: flat cap + 45 deg chamfer + sleeve, even wall; ridges outside the sleeve and under the cap
     if Z_TIP <= zl <= Z_TOP:
-        r_out = R_OUT - max(zl - Z_CH_O, 0.0)
+        r_out = R_OUT - max(zl - Z_CH_O, 0.0) - EF_IN * max(zl - (Z_TOP - EF_H), 0.0) / EF_H
         r_in = R_RIM - max(zl - Z_CH_I, 0.0) if zl < Z_RIM else -1.0
         if zl <= Z_CH_I:                                     # vertical flutes on the sleeve's inside: sideways spread
             r_in = r_in - _ridge((np.arctan2(Y, X) + np.pi) * R_FLUTE)
@@ -122,14 +134,27 @@ def optic(x, y, z):
             but = (u >= PIL_U0) & (np.abs(t) <= hw + rg) & (zl >= z_bot) & (zl <= Z_TAB + PAD_T + (u_out - u)) \
                 & ((u <= U_SCREW) | ((u - U_SCREW) ** 2 + t * t <= PAD_R ** 2))
             ds = np.sqrt((u - U_SCREW) ** 2 + t * t)
-            nut = (zl >= Z_TAB + PAD_T) & (ds < np.minimum(NUT_LAND_D / 2 + (zl - Z_TAB - PAD_T), NUT_DRV_D / 2))
-            solid |= (pil | but) & ~nut
+            clear = (zl > Z_TAB + PAD_T) & (ds < NUT_CLR_R)
+            solid |= (pil | but) & ~clear
             solid &= ~(ds < M25_D / 2)
+            # needles: from the build plate (cap top plane) down to the pad's top face
+            z_pad = Z_TAB + PAD_T
+            if NEEDLES and zl > z_pad:
+                for k in range(NEEDLE_N):
+                    a = np.radians(90.0 + 360.0 / NEEDLE_N * k)          # one points back toward the lamp
+                    nu, nt = U_SCREW - NEEDLE_DS * np.cos(a), NEEDLE_DS * np.sin(a)
+                    rr = NEEDLE_TIP_R + (NEEDLE_R - NEEDLE_TIP_R) * np.clip((zl - z_pad) / NEEDLE_TIP_L, 0, 1)
+                    solid |= (u - nu) ** 2 + (t - nt) ** 2 <= rr ** 2
+                if zl >= Z_TOP - NEEDLE_BASE_T:
+                    solid |= ds <= NEEDLE_BASE_R
+                zr = zl - (z_pad + NEEDLE_TIP_L + 2.0)
+                if zr > 0 and np.mod(zr, NEEDLE_RING_DZ) < NEEDLE_RING_H:
+                    solid |= np.abs(ds - NEEDLE_DS) <= NEEDLE_RING_W / 2
 
     # holes: Ø18 cone hole, counterbore + SMA hole, cable slot, vents
     solid &= ~((r < R_HOLE) & (zl < Z_RIM - BOSS_DEPTH))
     if zl > Z_RIM - BOSS_DEPTH + FLOOR:
-        solid &= ~(r < CB_D / 2)
+        solid &= ~(r < CB_D / 2 + EF_IN * max(zl - (Z_TOP - EF_H), 0.0) / EF_H)   # same foot, the other way
     solid &= ~(r < SMA_D / 2)
     solid &= ~((X < 0) & (-X <= SLOT_R) & (np.abs(Y) <= SLOT_W / 2) & (zl < Z_RIM - BOSS_DEPTH))
     for a in VENT_AZ:

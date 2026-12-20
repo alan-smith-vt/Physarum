@@ -26,6 +26,7 @@ OUT = Path(__file__).resolve().parent / 'sketches' / 'light_head_renders' / 'opt
 
 def main():
     O.RIDGES = False
+    O.NEEDLES = False
     h = VOX; n_xz = int(np.ceil(2 * O.HALF / h)); n_y = int(np.ceil(O.SIZE_Y / h))
     xs = ((np.arange(n_xz) + 0.5) * h)[None, :]; zs = ((np.arange(n_xz) + 0.5) * h)[:, None]
     vol = np.zeros((n_y + 2, n_xz + 2, n_xz + 2), np.float32)

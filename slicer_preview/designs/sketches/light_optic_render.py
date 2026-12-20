@@ -40,6 +40,10 @@ def arg(name, default):
 SAMPLES = arg('--samples', 512)
 RES = arg('--res', 1400)
 VIEWS = arg('--views', 'side,above,top,low,cable,close').split(',')
+RESIN = arg('--resin', 'blue')        # blue: clear-blue + Tenacious blend; clear: Siraya Ultra-Clear (no tint)
+RIDGE_H = arg('--ridge-h', 0.15)      # lenticular ridge height (mm) at the 0.4 pitch; 0.2 = half-round
+TAG = arg('--tag', '')                # output prefix, e.g. clear15 -> optic_clear15_<view>_ev<k>.png
+PFX = f'optic_{TAG}_' if TAG else 'optic_'
 EVS = (-4.0, -1.0, 2.0)               # exposure stops saved per view [tuned on a test render]
 LES_Z = 1.1
 LZ = lambda z: z + LES_Z            # noqa: E731  lamp z (mm above the emitter) -> head z
@@ -106,8 +110,13 @@ def build():
     p = N['Principled BSDF']
     p.inputs['Base Color'].default_value = (0.92, 0.96, 1.0, 1); p.inputs['Transmission Weight'].default_value = 1.0
     p.inputs['Roughness'].default_value = 0.02; p.inputs['IOR'].default_value = 1.52
-    vol = N.new('ShaderNodeVolumeAbsorption'); vol.inputs['Color'].default_value = (0.55, 0.72, 1.0, 1)
-    vol.inputs['Density'].default_value = 0.12                       # per mm: ~10 % red loss through 2 mm
+    vol = N.new('ShaderNodeVolumeAbsorption')
+    if RESIN == 'clear':                                              # Ultra-Clear: near-neutral, light absorption
+        p.inputs['Base Color'].default_value = (1.0, 1.0, 1.0, 1)
+        vol.inputs['Color'].default_value = (0.97, 0.98, 1.0, 1); vol.inputs['Density'].default_value = 0.02
+    else:
+        vol.inputs['Color'].default_value = (0.55, 0.72, 1.0, 1)
+        vol.inputs['Density'].default_value = 0.12                   # per mm: ~10 % red loss through 2 mm
     L.new(vol.outputs[0], N['Material Output'].inputs['Volume'])
     geo = N.new('ShaderNodeNewGeometry'); sep = N.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Position'], sep.inputs[0])
 
@@ -130,7 +139,7 @@ def build():
     def ridge(s):                                                     # 0.15 * sqrt(1 - q^2), q = 2 frac(s/0.4) - 1
         q = math_node('SUBTRACT', math_node('MULTIPLY', math_node('FRACT', math_node('DIVIDE', s, 0.4)), 2.0), 1.0)
         return math_node('MULTIPLY', math_node('SQRT', math_node('MAXIMUM', math_node('SUBTRACT', 1.0,
-                                                                                         math_node('MULTIPLY', q, q)), 0.0)), 0.15)
+                                                                                         math_node('MULTIPLY', q, q)), 0.0)), RIDGE_H)
 
     def band(v, lo, hi):
         return math_node('MULTIPLY', math_node('GREATER_THAN', v, lo), math_node('LESS_THAN', v, hi))
@@ -188,7 +197,7 @@ def build():
         cyl(f'm25_thread{i}', 1.25, LZ(5.6), LZ(Z_PAD_TOP) + 3.0, (sx, sy), steel, 24)
         cyl(f'm25_nut{i}', 2.89, LZ(Z_PAD_TOP), LZ(Z_PAD_TOP) + 2.0, (sx, sy), steel, 6)
 
-    bpy.ops.wm.save_as_mainfile(filepath=str(OUT / 'optic.blend'))
+    bpy.ops.wm.save_as_mainfile(filepath=str(OUT / f'{PFX}scene.blend'))
 
     # ── render: dark room, the LED only ──
     sc.render.engine = 'CYCLES'
@@ -229,7 +238,7 @@ def build():
         img = bpy.data.images['Render Result']
         for k, ev in enumerate(EVS):
             sc.view_settings.exposure = ev
-            img.save_render(str(OUT / f'optic_{name}_ev{k}.png'), scene=sc)
+            img.save_render(str(OUT / f'{PFX}{name}_ev{k}.png'), scene=sc)
         sc.view_settings.exposure = 0.0
         print('rendered', name, flush=True)
 
@@ -237,16 +246,16 @@ def build():
 def montage():
     import matplotlib.image as mpimg
     import matplotlib.pyplot as plt
-    rows = [v for v in VIEWS if (OUT / f'optic_{v}_ev0.png').exists()]
+    rows = [v for v in VIEWS if (OUT / f'{PFX}{v}_ev0.png').exists()]
     fig, axs = plt.subplots(len(rows), len(EVS), figsize=(6 * len(EVS), 6 * len(rows)))
     for i, v in enumerate(rows):
         for k, ev in enumerate(EVS):
             ax = axs[i][k] if len(rows) > 1 else axs[k]
-            ax.imshow(mpimg.imread(OUT / f'optic_{v}_ev{k}.png')); ax.axis('off')
+            ax.imshow(mpimg.imread(OUT / f'{PFX}{v}_ev{k}.png')); ax.axis('off')
             ax.set_title(f'{v}, exposure {ev:+.0f} EV', fontsize=11)
-    fig.suptitle('Optic v1 on the light head, lit only by the LED (Cycles; clear-blue resin, mylar cone, '
-                 'lenticular rings as bump)', fontsize=14)
-    fig.tight_layout(rect=(0, 0, 1, 0.97)); out = OUT / 'optic_montage.png'; fig.savefig(out, dpi=55); print(out)
+    fig.suptitle(f'Optic v1 on the light head, lit only by the LED (Cycles; {RESIN} resin, mylar cone, '
+                 f'lenticular rings {RIDGE_H} mm as bump)', fontsize=14)
+    fig.tight_layout(rect=(0, 0, 1, 0.97)); out = OUT / f'{PFX}montage.png'; fig.savefig(out, dpi=55); print(out)
 
 
 if __name__ == '__main__':
