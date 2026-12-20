@@ -51,6 +51,16 @@ Datasheets are in `C:\Users\Alan\Downloads\`: `XLamp_CXB3590.pdf` and `LDH-65-sp
 - No resistance mode: a pot works only as a voltage divider from a supply.
 - At 0 V the output falls to the input voltage, which is below this LED's turn-on, so the LED goes dark.
 - Datasheet: do not connect DIM- to Vo-. It does not say whether DIM- may share a ground with Vin-.
+- **Measured 2026-12-20 (user): DIM- (white) to Vin- (black) = ~6 Ω, the same both ways** (driver unpowered): a plain
+  low-resistance internal connection, so DIM- effectively *is* input ground and the non-isolated 12 V buck can feed
+  the pot. User recalls (unverified, ~Oct-Nov) an over-voltage trip when a shared ground was tried; an OVP trip needs
+  the LED side open, so a loose LED lead or DIM- touching Vo- is the likelier cause. Pending: 2-min powered check
+  (LED connected first, 5 A limit, buck -> pot, DIM- on input ground, sweep the pot; no latch-off = confirmed).
+- Production wiring (user, 2026-12-20): driver, buck, cutoff and fuse in a belt/backpack case; a 6-wire bundle up
+  the stick: LED+/LED- (18 AWG), fan +12/GND, DIM+/DIM- (thin). Thermal switch (KSD9700, normally open, 75 °C) on
+  the copper base beside the LED ceramic, under the glass on a 0.5 mm thermal pad (2.4 mm switch in the 2.8 mm gap),
+  wired across DIM+/DIM- at the head. Not in series with the LED: opening the LED line latches the driver's OVP and
+  re-closing hot-plugs the LED onto the charged output cap.
 
 ## Electrical layout (rig)
 Along the positive wire: DeWalt 20V adapter -> fuse (~10 A, at the adapter) -> pole cord (~18 AWG) -> main switch
