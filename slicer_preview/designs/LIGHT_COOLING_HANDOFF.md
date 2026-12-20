@@ -31,6 +31,24 @@ uxcell KSD9700 75 °C N.O. (5); Amazon Basics double-sided tape 1/2" (for the my
 **Siraya Tech Craft Ultra-Clear resin** (1 kg) for the production optic. Already owned: LM2596 bucks, 10 k pot.
 Not ordered: a spare LDH-65-1750W (Mouser 709-LDH-65-1750W; next batch was due 2027-01-29).
 
+**Head quick-release (decided 2026-12-20):** split the 6-wire bundle at the head into an **XT30** (LED+/LED-, the
+Amass pigtails; Dupont is too weak and JST crimps don't take 18 AWG) and a **4-pin JST-XH** (fan +12/GND, DIM+/DIM-),
+with strain relief on the stick side. This relaxes the old "no connector between driver and LED" rule, with two
+conditions: **switch off at the battery adapter before unplugging the head**, and a **22 kΩ ≥ 1/4 W bleed resistor
+across the driver output** at the belt (≈0.06 W at 36 V) so a live unplug (OVP latch) leaves no 30-60 V charge on
+the output cap for the next plug-in.
+
+**Mount to the rig (decided 2026-12-20): "totem pole", permanent.** Four ~100 mm spacers from the cage's aluminium
+cross plate (M4 pads on the 80 × 80 c-c pattern, `designs/cage_v2.py` STANDOFF = 40) up to the AXP90 fan (holes
+82.5 mm c-c standard, ~82 measured), set screws / threaded spacers, as a second "lidar cage" box. The 80 -> 82.5
+mismatch is 1.25 mm per side: a ~0.7° lean over 100 mm, or a printed adapter plate. The cold-shoe / thumb-screw
+quick mount on the GoPro case is shelved (too risky for a ~400-500 g head on a lever); revisit if the permanent
+mount becomes a pain point. To check while designing: the four posts sit ~57 mm from the GoPro's centre, close to
+both 360 lenses: keep them thin and on the lens stitch line if possible, and look at them in a camera render.
+
+**Tomorrow (2026-12-21), with the user:** (a) the GNSS housing on the lidar rig, outside the Pi / power-board side:
+an attachment glued to the back wall by the battery, or a reprint of that wall; (b) the totem-pole mount above.
+
 **Next:**
 1. **Exposure test for the Siraya Ultra-Clear** before printing the optic: the 2.3 s in `light_optic_v1.py` is
    for the clear-blue + Tenacious 75/25 blend, not this resin. Then reprint the optic (±39 screws) in it.
