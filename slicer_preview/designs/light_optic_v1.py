@@ -51,11 +51,11 @@ N_RIB, RIB_W, RIB_H0, RIB_H1, RIB_AZ0 = 6, 2.5, BOSS_DEPTH, 0.8, 30.0
 # ── mount: pillars, buttresses, pads on the 80 mm square M2.5 screws ──
 SCREW = 40.0                                             # screws at (+-40, +-40)
 U_SCREW = SCREW * np.sqrt(2)                             # 56.6 along the diagonal
-Z_TAB, PAD_T, PAD_R = 6.7, 3.0, 6.0                      # pad sits on the tab top, Ø12 x 3
-PIL_U0, PIL_U1, PIL_HW = R_OUT - 1.0, R_OUT + 4.0, 4.0   # pillar: 4 mm proud of the sleeve, 8 wide
-BUT_HW = PAD_R                                           # buttress half-width (= pad radius)
+Z_TAB, PAD_T, PAD_R = 6.7, 3.0, 5.0                      # pad sits on the tab top, Ø10 x 3 (slimmed, user)
+PIL_U0, PIL_U1, PIL_HW = R_OUT - 1.0, R_OUT + 3.0, 3.0   # pillar: 3 mm proud of the sleeve, 6 wide
+BUT_HW = 3.0                                             # buttress web half-width: 6 mm, widening into the pad
 M25_D = 2.9 + RESIN_HOLE_COMP
-NUT_LAND_D, NUT_DRV_D = 6.8 + RESIN_HOLE_COMP, 10.0      # flat landing for the nut + washer, driver clearance
+NUT_LAND_D, NUT_DRV_D = 6.8 + RESIN_HOLE_COMP, 9.0       # flat landing for the nut + washer, driver clearance
 
 HALF = U_SCREW / np.sqrt(2) + PAD_R + 0.5                # 46.5: plate footprint half-size
 SIZE_Y = Z_TOP - Z_TAB                                   # 38.3 print height
@@ -107,7 +107,8 @@ def optic(x, y, z):
                 & (zl <= Z_CH_O - 4.0 + (PIL_U1 - u))           # 45 deg top running into the chamfer
             u_out = U_SCREW + PAD_R
             z_bot = np.where(u >= U_SCREW - PAD_R, Z_TAB, Z_TAB + 1.0)   # only the pad touches the tab
-            but = (u >= PIL_U0) & (np.abs(t) <= BUT_HW) & (zl >= z_bot) & (zl <= Z_TAB + PAD_T + (u_out - u)) \
+            hw = BUT_HW + np.clip(u - (U_SCREW - PAD_R - (PAD_R - BUT_HW)), 0, PAD_R - BUT_HW)   # web -> pad, 45 deg
+            but = (u >= PIL_U0) & (np.abs(t) <= hw) & (zl >= z_bot) & (zl <= Z_TAB + PAD_T + (u_out - u)) \
                 & ((u <= U_SCREW) | ((u - U_SCREW) ** 2 + t * t <= PAD_R ** 2))
             ds = np.sqrt((u - U_SCREW) ** 2 + t * t)
             nut = (zl >= Z_TAB + PAD_T) & (ds < np.minimum(NUT_LAND_D / 2 + (zl - Z_TAB - PAD_T), NUT_DRV_D / 2))
