@@ -234,6 +234,15 @@ through a phone camera.
     to the pad, the pad's nut recess has a 45° roof and opens on the lamp-top side; only the pad touches the tab
     (the buttress underside is lifted 1 mm). Vents at 0/120/240° (clear of the slot at -x and the ribs at
     30+60k°). No ridges on the chamfer (it faces down in print). Clear blue + Tenacious, 2.3 s / 20 s bottom.
+    Light render (`sketches/light_optic_render.py`, mesh from `python -m designs.light_optic_export`; Cycles, LED
+    disc as the only light, rings as bump), 2026-12-19, findings:
+    - the four pillars are clear windows (no texture): the LED / mylar shows straight through them as hot spots;
+    - the Ø35 boss is clear: the LED shows through the ring between the helix base (Ø27.5) and the boss edge;
+    - ribs read as lines with bright edges (clear resin guiding light), minor;
+    - the sleeve's rings spread light only up/down, so the sleeve shows a bright vertical stripe facing the viewer
+      rather than an even glow (far field is still axisymmetric); vertical flutes on the sleeve's inside would add
+      the sideways spread;
+    - fine vertical streaks are partly the 0.2 mm marching-cubes mesh, not the part.
     Mount (user): feet from the four sleeve pillars to the cooler's CPU-plate screws (80 mm square, at ±40, ±40);
     each Ø12 × 3 mm foot pad sits on the backplate tab under the same nut, so the lamp + helix stay one unit with
     the cooler. Screws are M2.5 (user) with 5.5 mm clear above today's nuts: pad 3 + nut 2 leaves 2.5 mm. Pad hole

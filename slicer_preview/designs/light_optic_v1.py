@@ -40,6 +40,7 @@ Z_CH_O, Z_CH_I = Z_TOP - CHAMF, Z_TOP - CHAMF - K_IN     # 38, 37.17: where the 
 DZ_CONE = T_CONE * np.sqrt(2)                            # vertical thickness of the 45 deg wall
 R_FLAT_I = R_RIM - (Z_RIM - Z_CH_I)                      # 34.2: where the cap's underside meets the inner chamfer
 RIDGE_P, RIDGE_H = 0.4, 0.15
+RIDGES = True                    # False: smooth shell (the render mesh; Blender adds the rings as a bump map)
 # ── cable slot, vents ──
 SLOT_W, SLOT_R = 3.0 + RESIN_HOLE_COMP, 21.0
 VENT_R, VENT_D, VENT_AZ = 32.0, 3.0 + RESIN_HOLE_COMP, (0.0, 120.0, 240.0)   # clear of the slot (-x) and the ribs
@@ -63,6 +64,8 @@ SIZE_Y = Z_TOP - Z_TAB                                   # 38.3 print height
 
 def _ridge(s):
     """Rounded ridge height at coordinate s (mm), RIDGE_P pitch."""
+    if not RIDGES:
+        return s * 0.0
     q = (np.mod(s, RIDGE_P) - RIDGE_P / 2) / (RIDGE_P / 2)
     return RIDGE_H * np.sqrt(np.clip(1 - q * q, 0, 1))
 
