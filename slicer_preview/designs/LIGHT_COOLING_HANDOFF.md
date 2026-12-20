@@ -229,6 +229,11 @@ through a phone camera.
     ring. The cone keeps an even wall and joins the inner chamfer face (r ~37, z ~40); light from the chamber does
     pass through the clear cone to the mylar's back, so thick cone sections near the rim could glow too. Ribs run
     out to the chamfer. Supersedes the "rim ring" hub above.
+    **Print model: `designs/light_optic_v1.py`** (implicit, GPU-exportable; `python generate.py light_optic_v1`,
+    `python to_goo.py light_optic_v1 --gpu`). Upside down, no supports: each foot is a 45° buttress from its pillar
+    to the pad, the pad's nut recess has a 45° roof and opens on the lamp-top side; only the pad touches the tab
+    (the buttress underside is lifted 1 mm). Vents at 0/120/240° (clear of the slot at -x and the ribs at
+    30+60k°). No ridges on the chamfer (it faces down in print). Clear blue + Tenacious, 2.3 s / 20 s bottom.
     Mount (user): feet from the four sleeve pillars to the cooler's CPU-plate screws (80 mm square, at ±40, ±40);
     each Ø12 × 3 mm foot pad sits on the backplate tab under the same nut, so the lamp + helix stay one unit with
     the cooler. Screws are M2.5 (user) with 5.5 mm clear above today's nuts: pad 3 + nut 2 leaves 2.5 mm. Pad hole
