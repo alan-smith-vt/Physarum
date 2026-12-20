@@ -144,7 +144,7 @@ def ssh_lines(cmd):
 def pi_reader():
     while True:
         pi.status = "connecting ssh"
-        p = ssh_lines("stty -F /dev/ttyAMA0 460800 raw -echo && exec cat /dev/ttyAMA0")
+        p = ssh_lines("stty -F /dev/ttyAMA0 115200 raw -echo && exec cat /dev/ttyAMA0")   # board UART1 baud
         while True:
             d = p.stdout.read1(4096)
             if not d:

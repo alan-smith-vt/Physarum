@@ -42,7 +42,8 @@ edge PPS); housings 2-pin GND+5V, 2-pin RX/MOSI+TX/MISO, 1-pin PPS. Pi end: one 
 | 12 | GPIO18 | PPS | white |
 
 Board config (`power_board/tools/gnss_config.py`, saved to flash): UBX-RXM-RAWX + RXM-SFRBX on UART1 and USB at
-1 Hz, **UART1 460800 baud** (the Pi must open it at 460800), NMEA still on. `--check` verifies without writing.
+1 Hz, **UART1 115200 baud** (the Pi must open it at 115200; was 460800 until 2026-12-20; the 1 Hz stream is
+~2.7 kB/s, 23 % of 115200; go back up for >= 4 Hz), NMEA still on. `--check` verifies without writing.
 
 Bench test 2026-12-16 over USB-C (COM3), antenna on a windowsill in a storm: 3D fix, 11 SVs, HDOP 0.95; dual band on
 all four (GPS L1C/A+L2C, GLONASS L1+L2, Galileo E1+E5b, BeiDou B1I+B2I); PPS LED blinking; RAWX 1/s, SFRBX flowing.

@@ -115,10 +115,12 @@ RX2/TX2 + 3V3/GND = UART2, meant for RTK corrections (RTCM in from a radio/NTRIP
   12-20):** 3D fix, 12 used, 26-28 seen, best 35-37, top-4 ~34, HDOP ~0.7, PPS 9-10/10 s. So the board works on
   Pi power once it is out of the Pi / power-board side of the case: the noise is radiated/near-field inside the case,
   not (mainly) conducted on the 5V line. Still ~5 dB under the board alone (39), not yet a like-for-like spot.
-  **New problem: ~6-7 % of NMEA sentences fail their checksum** over the long lead at 460800 baud (0 on the short
-  lead): bit errors, so RAWX/SFRBX frames will be hit too. Fix before relying on PPK: twist TX/RX/PPS each with a
-  ground, keep the lead away from the power board, and/or drop UART1 to 115200 (the 1 Hz RAWX + SFRBX + NMEA
-  stream is ~1 kB/s; 115200 carries ~11 kB/s) with `gnss_config.py` and the Pi side to match.
+  *Correction (same night):* the "6-7 % bad NMEA" first reported here was a bug in `gnss_live.py`'s counter (it
+  split the mixed stream on newlines, so pieces of binary RAWX frames holding '$' / '*' bytes counted as bad NMEA).
+  Re-checked with a proper UBX/NMEA framer, every log is clean: unbraided 1.5 ft lead at 460800 (2259 UBX / 7731
+  NMEA), braided at 460800, braided at 115200: **0 bad frames**. The braid and the switch to 115200 (done over the
+  Pi UART with CFG-VALSET, saved to flash; scripts updated) were not needed but are harmless; 115200 has room for
+  the 1 Hz stream (~2.7 kB/s, 23 %). `gnss_live.py` now frames the stream properly (live: 1712 good, 0 bad / 60 s).
 - The Pi clock reset to the last shutdown time after the reboot (no RTC battery / no network time): set by hand.
 
 ## Tools

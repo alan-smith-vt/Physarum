@@ -2,7 +2,8 @@
 
 Sets, in RAM + BBR + flash (survives power-off):
   - UBX-RXM-RAWX and UBX-RXM-SFRBX output on UART1 and USB, every epoch (1 Hz default rate)
-  - UART1 baud 460800 (38400 is too slow for raw data; the Pi reads UART1)
+  - UART1 baud 115200 (38400 is too slow for raw data; the 1 Hz stream is ~2.7 kB/s, 23 % of 115200; was 460800
+    until 2026-12-20, which also ran clean; raise it again for >= 4 Hz output; the Pi reads UART1)
 Then listens and counts RAWX / SFRBX / NAV-PVT frames.
 
     python gnss_config.py COM3            # configure + verify
@@ -19,7 +20,7 @@ KEYS = [  # (key id, size bytes, value)
     (0x209102A7, 1, 1),        # CFG-MSGOUT-UBX_RXM_RAWX_USB
     (0x20910232, 1, 1),        # CFG-MSGOUT-UBX_RXM_SFRBX_UART1
     (0x20910234, 1, 1),        # CFG-MSGOUT-UBX_RXM_SFRBX_USB
-    (0x40520001, 4, 460800),   # CFG-UART1-BAUDRATE
+    (0x40520001, 4, 115200),   # CFG-UART1-BAUDRATE
 ]
 LAYERS = 0x07  # RAM | BBR | flash
 

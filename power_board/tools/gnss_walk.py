@@ -5,7 +5,7 @@ import os, sys, time, glob
 
 out, minutes, ppsdir = sys.argv[1], float(sys.argv[2]), sys.argv[3]
 os.makedirs(out, exist_ok=True)
-os.system("stty -F /dev/ttyAMA0 460800 raw -echo")
+os.system("stty -F /dev/ttyAMA0 115200 raw -echo")   # board UART1 baud (gnss_config.py)
 fd = os.open("/dev/ttyAMA0", os.O_RDONLY | os.O_NONBLOCK)
 raw = open(f"{out}/raw.ubx", "wb")
 log = open(f"{out}/summary.log", "a", buffering=1)

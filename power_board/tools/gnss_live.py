@@ -27,7 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8771
 LOG_DIR = sys.argv[2] if len(sys.argv) > 2 else None
-TTY, BAUD = "/dev/ttyAMA0", 460800
+TTY, BAUD = "/dev/ttyAMA0", 115200          # board UART1 baud (gnss_config.py)
 SAT_TTL = 5.0                                   # drop a satellite not reported for this long
 
 lock = threading.Lock()
@@ -135,22 +135,37 @@ def reader():
         with lock:
             state["bytes"] += len(d)
         buf += d
-        while b"\n" in buf:
-            ln, buf = buf.split(b"\n", 1)
-            i = ln.rfind(b"$")                                 # UBX binary may precede the NMEA line
-            if i < 0:
+        # Frame the mixed stream properly: skip UBX frames by their length (their binary payloads can hold '$',
+        # '*' and newline bytes, which a split-on-newline parser miscounted as bad NMEA, 2026-12-20).
+        i = 0
+        while i < len(buf):
+            if buf[i] == 0xB5 and i + 1 == len(buf):          # sync split across reads: wait for the rest
+                break
+            if buf[i:i + 2] == b"\xb5\x62":
+                if i + 6 > len(buf):
+                    break
+                n = int.from_bytes(buf[i + 4:i + 6], "little")
+                if i + 8 + n > len(buf):
+                    break
+                i += 8 + n
                 continue
-            s = ln[i:].decode("ascii", "replace").strip()
-            if nmea_ok(s):
+            if buf[i:i + 1] == b"$":
+                j = buf.find(b"\n", i)
+                if j < 0:
+                    break
+                s = buf[i:j].decode("ascii", "replace").strip()
+                ok = nmea_ok(s)
                 with lock:
-                    state["nmea_ok"] += 1
-                try:
-                    handle(s)
-                except (ValueError, IndexError):
-                    pass
-            else:
-                with lock:
-                    state["nmea_bad"] += 1
+                    state["nmea_ok" if ok else "nmea_bad"] += 1
+                if ok:
+                    try:
+                        handle(s)
+                    except (ValueError, IndexError):
+                        pass
+                i = j + 1
+                continue
+            i += 1                                             # stray byte: resync
+        buf = buf[i:]
         if len(buf) > 65536:
             buf = buf[-4096:]
 
