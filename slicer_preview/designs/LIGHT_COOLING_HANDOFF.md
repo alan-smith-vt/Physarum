@@ -209,7 +209,10 @@ through a phone camera.
     (Amazon 2-pack, 60 cm). Bulkhead flange inside the chamber, 1/4"-36 thread up through the cap boss, helix
     screws onto it. ~5 mm of thread is left with the helix fully seated. **Chosen (user):** the cable's own nut,
     flat washer and spring washer clamp the bulkhead from the top, so the helix comes on and off without
-    disturbing the wiring. Clamped floor = 5 mm − (nut + washers, ~3-3.5 mm) ≈ 1.5-2 mm: measure the stack.
+    disturbing the wiring. Measured (user): thread 11 mm + 2 mm fixed hex; nut + flat + spring washer 3.3 mm
+    compressed; 5 mm of thread free with the helix seated -> boss floor 1.7 mm, counterbore 3.3 deep (nut flush with
+    the flat top), 6 mm of thread above the top for the helix. The hex, rear body and crimp ferrule (~19 mm) hang
+    into the chamber; the cable leaves the ferrule at ~21 mm and goes sideways through the cone slot by the hole.
     Boss Ø35 × 5 mm with a ~Ø12 counterbore down to that floor, ribs into the cap underneath.
     Hole ~Ø6.85 in the model (vertical holes print ~0.35 under).
     Cable route (user, superseding the under-the-mylar route): a straight run from the bulkhead across the
@@ -223,7 +226,8 @@ through a phone camera.
     Cone's chamber face is a 45° unsupported overhang when inverted: test strip first. Vent hole near the rim.
     Mount (user): feet from the four sleeve pillars to the cooler's CPU-plate screws (80 mm square, at ±40, ±40);
     each Ø12 × 3 mm foot pad sits on the backplate tab under the same nut, so the lamp + helix stay one unit with
-    the cooler. Needs ~3 mm more thread above the tab (longer screw or standoff): check. The rig connection comes
+    the cooler. Screws are M2.5 (user) with 5.5 mm clear above today's nuts: pad 3 + nut 2 leaves 2.5 mm. Pad hole
+    Ø3.25 in the model (Ø2.9 + print allowance). The rig connection comes
     later through a separate load path (fan holes or another CPU-plate pattern). Sketch: sketches/lamp_optic_v1_sketch.py.
     Keep the driver and LED leads away from the helix and the coax (switching noise); light itself does not affect the signal.
 

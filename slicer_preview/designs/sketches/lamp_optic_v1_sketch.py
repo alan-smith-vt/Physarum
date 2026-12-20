@@ -27,14 +27,20 @@ R_HOLE, Z_TIP, R_RIM = 9.0, 12.0, 40.0
 Z_RIM = Z_TIP + (R_RIM - R_HOLE)                                 # 45 deg: 43
 T_CONE, T_SLV, T_PIL, T_CAP = 2.75, 2.0, 4.0, 2.0               # walls [proposed]
 Z_TOP = Z_RIM + T_CAP                                            # flat top of the cap, 45
-BOSS_R, BOSS_T, CB_R, FLOOR, HOLE_R = 17.5, 5.0, 6.0, 1.75, 6.85 / 2   # boss total incl. cap; FLOOR [MEASURE]
+BOSS_R, BOSS_T, CB_R, HOLE_R = 17.5, 5.0, 6.0, 6.85 / 2       # boss total incl. cap; hole for 1/4"-36 (+0.35 print)
+SMA_THREAD, SMA_HEX_T, SMA_HEX_AF, NUT_STACK, SPARE = 11.0, 2.0, 8.0, 3.3, 5.0   # [USER] thread 11 + 2 mm fixed hex;
+                                                                 # nut + flat + spring washer 3.3 compressed; 5 mm of
+                                                                 # thread left free with the helix seated [USER]
+FLOOR = SPARE - NUT_STACK                                        # clamped boss floor: 1.7 mm
+SMA_BODY = (6.5 / 2, 7.0, 4.6 / 2, 10.0)                         # rear body r, length; crimp ferrule r, length [GUESS]
 N_RIB, RIB_W, RIB_R0, RIB_R1 = 6, 2.5, 17.5, 37.0
 RING = (37.0, R_RIM + T_SLV, Z_RIM - 3.0)                       # rim ring: r0, r1, bottom z
 SCREW = 40.0                                                     # [USER] 80 mm square: screws at (+-40, +-40)
 SCREW_R = SCREW * np.sqrt(2)                                     # 56.6 from the axis
 Z_TAB = 6.7                                                      # backplate tab top at the screws [model]
-PAD_R, PAD_T, PAD_HOLE = 6.0, 3.0, 1.75                          # foot pad Ø12 x 3, M3 clearance Ø3.5
-NUT_T = 2.4
+PAD_R, PAD_T, PAD_HOLE = 6.0, 3.0, 3.25 / 2                      # foot pad Ø12 x 3; M2.5 [USER]: Ø2.9 + 0.35 print
+NUT_T = 2.0                                                      # M2.5 nut
+SCREW_FREE = 5.5                                                 # [USER] thread free above the nuts today
 HELIX = (12.5, 60.0, 13.75, 4.0)                                 # [USER] r, height, base r, base height
 C_RES, C_MYL, C_DIF, C_HEAD, C_CAB = '#6fa8dc', '#b0b0b0', '#f6e3a1', '#555', '#c0392b'
 
@@ -83,16 +89,15 @@ def section(ax):
     z_floor0 = Z_TOP - BOSS_T
     ax.add_patch(Rectangle((-CB_R, z_floor0 + FLOOR), 2 * CB_R, BOSS_T - FLOOR + 0.05, fc='w', ec='k', lw=0.6))
     ax.add_patch(Rectangle((-HOLE_R, z_floor0 - 0.05), 2 * HOLE_R, FLOOR + 0.1, fc='w', ec='none'))
-    # bulkhead (flange under the boss), nut + washers in the counterbore, helix on the flat top
-    ax.add_patch(Rectangle((-4.5, z_floor0 - 6), 9, 6, fc='#d4ac0d', ec='k'))
-    ax.add_patch(Rectangle((-HOLE_R + 0.3, z_floor0), 2 * HOLE_R - 0.6, 5 + FLOOR, fc='#d4ac0d', ec='k'))
-    ax.add_patch(Rectangle((-4.6, z_floor0 + FLOOR), 9.2, 3.0, fc='#7f8c8d', ec='k'))
+    # SMA bulkhead: fixed hex under the boss, thread up through the floor, nut stack in the counterbore
+    sma(ax, 0, z_floor0)
     r, h, rb, hb = HELIX
-    ax.add_patch(Rectangle((-rb, Z_TOP), 2 * rb, hb, fc='#333', ec='k'))
+    ax.add_patch(Rectangle((-rb, Z_TOP), 2 * rb, hb, fc='#333', ec='k', alpha=0.85))
     ax.add_patch(Rectangle((-r, Z_TOP + hb), 2 * r, h - hb, fc='none', ec='k', hatch='//'))
     ax.text(r + 2, Z_TOP + 30, 'helix Ø25 × 60\n(base Ø27.5)', fontsize=8)
     # cable, along -x (not on this plane): drawn dashed for reference
-    path = [(-2, z_floor0 - 6), (-20, zu(20) + 1), (-44, 8.0), (-49, 7.0), (-49, -12)]
+    zf = z_floor0 - SMA_HEX_T - SMA_BODY[1] - SMA_BODY[3]
+    path = [(-6, zf - 3), (-13, zf - 5), (-44, 8.0), (-49, 7.0), (-49, -12)]   # through the slot by the hole
     ax.plot(*zip(*path), color=C_CAB, lw=2, ls='--')
     ax.text(-74, 22, 'RG316 (runs along −x,\nnot on this plane):\nslot in the cone open\nto the Ø18 hole, out\nunder the sleeve',
             fontsize=7.5, color=C_CAB)
@@ -130,29 +135,76 @@ def top(ax):
     ax.set_title('Top view (printed face down)', fontsize=10)
 
 
+def sma(ax, x0, zb, label=False):
+    """SMA female bulkhead (RG316): rear body + ferrule below, fixed hex against the boss underside at zb, 1/4"-36
+    thread up through the FLOOR, nut + flat + spring washer in the counterbore, rest of the thread above."""
+    rb, lb, rf, lf = SMA_BODY; tr = 6.35 / 2
+    ax.add_patch(Rectangle((x0 - rf, zb - SMA_HEX_T - lb - lf), 2 * rf, lf, fc='#b7950b', ec='k', lw=0.6))   # ferrule
+    ax.add_patch(Rectangle((x0 - rb, zb - SMA_HEX_T - lb), 2 * rb, lb, fc='#d4ac0d', ec='k', lw=0.6))        # body
+    ax.add_patch(Rectangle((x0 - SMA_HEX_AF / 2, zb - SMA_HEX_T), SMA_HEX_AF, SMA_HEX_T, fc='#d4ac0d', ec='k'))  # hex
+    ax.add_patch(Rectangle((x0 - tr, zb), 2 * tr, SMA_THREAD, fc='#f4d03f', ec='k', lw=0.6, hatch='---'))     # thread
+    ax.add_patch(Rectangle((x0 - 5.5, zb + FLOOR), 11, 0.6, fc='#aaa', ec='k', lw=0.5))                       # flat washer
+    ax.add_patch(Rectangle((x0 - 5.0, zb + FLOOR + 0.6), 10, 0.7, fc='#888', ec='k', lw=0.5))                 # spring
+    ax.add_patch(Rectangle((x0 - SMA_HEX_AF / 2, zb + FLOOR + 1.3), SMA_HEX_AF, NUT_STACK - 1.3, fc='#7f8c8d', ec='k'))
+    zf = zb - SMA_HEX_T - lb - lf                                                         # cable leaves the ferrule
+    ax.plot([x0, x0 - 2.0, x0 - 6.0], [zf, zf - 2.0, zf - 3.0], color=C_CAB, lw=2.5)
+    if label:
+        z = zb
+        for zz, txt in ((z - SMA_HEX_T - lb - lf / 2, f'crimp ferrule ~Ø{2 * rf:.1f} [GUESS]'),
+                        (z - SMA_HEX_T - lb / 2, f'rear body ~Ø{2 * rb:.1f} [GUESS]'),
+                        (z - SMA_HEX_T / 2, f'fixed hex {SMA_HEX_T:.0f} mm (AF ~{SMA_HEX_AF:.0f} [GUESS]) against the boss'),
+                        (z + FLOOR / 2, f'boss floor {FLOOR:.1f} = {SPARE:.0f} spare − {NUT_STACK} nut stack'),
+                        (z + FLOOR + NUT_STACK / 2, f'nut + flat + spring washer {NUT_STACK} (compressed), flush'),
+                        (z + BOSS_T + (SMA_THREAD - BOSS_T) / 2, f'{SMA_THREAD - BOSS_T:.0f} mm of thread for the helix'
+                                                                f' (11 − 1.7 − 3.3)')):
+            ax.annotate(txt, xy=(x0 + 4, zz), xytext=(x0 + 15, zz), fontsize=7.5, va='center',
+                        arrowprops=dict(arrowstyle='-', color='#666', lw=0.6))
+
+
 def details(ax):
     x = np.linspace(0, 4 * 0.4, 400)
     prof = 0.15 * np.sqrt(np.clip(1 - ((x % 0.4) - 0.2) ** 2 / 0.2 ** 2, 0, 1))
-    ax.fill_between(x * 10, 10, (T_SLV + prof) * 10, color=C_DIF, ec='k')
-    ax.text(0, 31, 'sleeve wall ×10: 2 mm + ring ridges 0.4 pitch, 0.15 tall,\nrounded lens profile (cap: same, on its '
-                   'underside)', fontsize=8)
-    oz = -22                                                           # boss detail, upright
-    ax.add_patch(Rectangle((-22, oz + BOSS_T - T_CAP), 44, T_CAP, fc=C_DIF, ec='k'))
-    ax.add_patch(Rectangle((-BOSS_R + 5, oz), 2 * BOSS_R - 10, BOSS_T - T_CAP, fc=C_RES, ec='k'))
-    ax.add_patch(Rectangle((-CB_R, oz + FLOOR), 2 * CB_R, BOSS_T - FLOOR, fc='w', ec='k'))
-    ax.add_patch(Rectangle((-HOLE_R, oz), 2 * HOLE_R, FLOOR, fc='w', ec='k'))
-    ax.text(-22, oz + 7, f'boss: Ø{2 * BOSS_R:.0f}, {BOSS_T:.0f} total (cap {T_CAP:.0f} + {BOSS_T - T_CAP:.0f} below), flat '
-                         f'top;\ncounterbore Ø{2 * CB_R:.0f} from the top to a {FLOOR} mm floor [MEASURE the nut stack];'
-                         f'\nhole Ø{2 * HOLE_R:.2f} (1/4"-36)', fontsize=8)
-    ax.text(-22, oz - 9, f'foot pad Ø{2 * PAD_R:.0f} × {PAD_T:.0f} on the tab, Ø{2 * PAD_HOLE:.1f} hole: the screw needs '
-                         f'~{PAD_T:.0f} mm more\nthread above the tab (longer M3 or a standoff) [CHECK]', fontsize=8)
-    ax.set_xlim(-24, 24); ax.set_ylim(-34, 36); ax.set_aspect('equal'); ax.axis('off')
+    ax.fill_between(x * 10 - 30, 34, 34 + (T_SLV + prof) * 10, color=C_DIF, ec='k')
+    ax.text(-30, 60, 'sleeve wall ×10: 2 mm + ring ridges 0.4 pitch, 0.15 tall, rounded lens\nprofile (the cap: same, '
+                     'on its underside)', fontsize=8)
+    # boss + SMA at 1:1 (scaled 2x in this panel)
+    S = 2.0; oz = -20
+    tr = lambda *a: a                                                                     # noqa: E731
+    ax.add_patch(Rectangle((-26 * S / 2, oz + (BOSS_T - T_CAP) * S), 26 * S, T_CAP * S, fc=C_DIF, ec='k'))
+    ax.add_patch(Rectangle((-BOSS_R * S * 0.7, oz), 2 * BOSS_R * S * 0.7, (BOSS_T - T_CAP) * S, fc=C_RES, ec='k'))
+    ax.add_patch(Rectangle((-CB_R * S, oz + FLOOR * S), 2 * CB_R * S, (BOSS_T - FLOOR) * S, fc='w', ec='k'))
+    ax.add_patch(Rectangle((-HOLE_R * S, oz), 2 * HOLE_R * S, FLOOR * S, fc='w', ec='k'))
+    import matplotlib.transforms as mt
+    t = mt.Affine2D().scale(S).translate(0, oz) + ax.transData
+    before = len(ax.patches); nl = len(ax.lines)
+    sma(ax, 0, 0)
+    for p in ax.patches[before:]:
+        p.set_transform(t)
+    for ln in ax.lines[nl:]:
+        ln.set_transform(t)
+    labels = ((-SMA_HEX_T - SMA_BODY[1] - SMA_BODY[3] / 2, f'crimp ferrule ~Ø{2 * SMA_BODY[2]:.1f} [GUESS]'),
+              (-SMA_HEX_T - SMA_BODY[1] / 2, f'rear body ~Ø{2 * SMA_BODY[0]:.1f} [GUESS]'),
+              (-SMA_HEX_T / 2, f'fixed hex {SMA_HEX_T:.0f} mm, AF ~{SMA_HEX_AF:.0f} [GUESS], against the boss'),
+              (FLOOR / 2, f'boss floor {FLOOR:.1f} = {SPARE:.0f} spare − {NUT_STACK} nut stack'),
+              (FLOOR + NUT_STACK / 2, f'nut + flat + spring washer {NUT_STACK} compressed: flush with the top'),
+              (BOSS_T + (SMA_THREAD - BOSS_T) / 2, f'{SMA_THREAD - BOSS_T:.0f} mm of thread left for the helix'))
+    for zz, txt in labels:
+        ax.annotate(txt, xy=(5 * S, oz + zz * S), xytext=(14 * S, oz + zz * S), fontsize=7.5, va='center',
+                    arrowprops=dict(arrowstyle='-', color='#666', lw=0.6))
+    ax.text(-30, oz - 52, f'2× scale. Counterbore Ø{2 * CB_R:.0f} × {BOSS_T - FLOOR:.1f} deep from the flat top; hole '
+                          f'Ø{2 * HOLE_R:.2f}\n(1/4"-36, printed ~0.35 under). Hex + body + ferrule hang in the chamber '
+                          f'(~{SMA_HEX_T + SMA_BODY[1] + SMA_BODY[3]:.0f} mm).', fontsize=8)
+    ax.text(-30, oz - 66, f'Feet: M2.5 [USER]; pad {PAD_T:.0f} mm + nut {NUT_T:.0f} mm = {PAD_T + NUT_T:.0f} of the '
+                          f'{SCREW_FREE + NUT_T:.1f} mm free above the tab\n(nut {NUT_T:.0f} + {SCREW_FREE} clear today): '
+                          f'{SCREW_FREE + NUT_T - PAD_T - NUT_T:.1f} mm to spare. Pad hole Ø{2 * PAD_HOLE:.2f}.',
+            fontsize=8)
+    ax.set_xlim(-32, 80); ax.set_ylim(-90, 66); ax.set_aspect('equal'); ax.axis('off')
     ax.set_title('Details', fontsize=10)
 
 
 if __name__ == '__main__':
-    fig = plt.figure(figsize=(25, 11))
-    gs = fig.add_gridspec(1, 3, width_ratios=[1.55, 1, 0.75])
+    fig = plt.figure(figsize=(27, 11.5))
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.5, 1, 1.0])
     section(fig.add_subplot(gs[0])); top(fig.add_subplot(gs[1])); details(fig.add_subplot(gs[2]))
     fig.suptitle(f'Optic v1 (sketch for direction): single clear-blue print, upside down; 45° mylar cone Ø18 → Ø80, '
                  f'ridged sleeve + flat-top cap, boss + ribs underneath, feet to the 80 mm square screws', fontsize=13)
