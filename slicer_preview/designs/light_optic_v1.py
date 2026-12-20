@@ -9,8 +9,10 @@ the lamp axis. Printed UPSIDE DOWN: the flat cap top (lamp z = Z_TOP) is on the 
     Three Ø3 vents near its top, under the mylar, so the chamber is not a suction cup while printing.
   - shell: flat cap (Ø70 flat, 2 mm), 7 mm 45 deg chamfer, sleeve Ø84 / Ø80 down to z 12, even 2 mm wall, no solid
     corner (a thick clear corner glows as a ring). Ring ridges (lenticular diffuser): outside of the sleeve and the
-    cap's underside, 0.4 mm pitch, 0.15 mm tall, rounded. None on the chamfer (it faces down in print).
-  - cap underside: Ø35 boss (5 mm with the cap) for the helix's SMA bulkhead; counterbore Ø12 from the flat top to a
+    cap's underside, 0.4 mm pitch, 0.15 mm tall, rounded; vertical flutes of the same profile inside the sleeve
+    (sideways spread; the rings alone made a bright vertical stripe), rings on the pillar and buttress faces too.
+    None on the chamfer (it faces down in print).
+  - cap underside: Ø27 boss (under the helix's Ø27.5 base) (5 mm with the cap) for the helix's SMA bulkhead; counterbore Ø12 from the flat top to a
     1.7 mm floor (5 mm spare thread - 3.3 mm nut + flat + spring washer, user), hole for the 1/4"-36 thread; six
     tapered ribs out to the chamfer, clear of the cable's azimuth (-x).
   - four pillars (outside the sleeve, at the 45 deg azimuths) each carry a 45 deg buttress down to a foot pad on a
@@ -40,12 +42,15 @@ Z_CH_O, Z_CH_I = Z_TOP - CHAMF, Z_TOP - CHAMF - K_IN     # 38, 37.17: where the 
 DZ_CONE = T_CONE * np.sqrt(2)                            # vertical thickness of the 45 deg wall
 R_FLAT_I = R_RIM - (Z_RIM - Z_CH_I)                      # 34.2: where the cap's underside meets the inner chamfer
 RIDGE_P, RIDGE_H = 0.4, 0.15
+N_FLUTE = int(round(2 * np.pi * 40.0 / 0.4))             # vertical flutes inside the sleeve, a whole number round
+R_FLUTE = N_FLUTE * 0.4 / (2 * np.pi)                    # radius that makes the arc pitch exactly 0.4 (no seam)
 RIDGES = True                    # False: smooth shell (the render mesh; Blender adds the rings as a bump map)
 # ── cable slot, vents ──
 SLOT_W, SLOT_R = 3.0 + RESIN_HOLE_COMP, 21.0
 VENT_R, VENT_D, VENT_AZ = 32.0, 3.0 + RESIN_HOLE_COMP, (0.0, 120.0, 240.0)   # clear of the slot (-x) and the ribs
 # ── boss, SMA bulkhead (user: thread 11 + 2 mm hex; nut stack 3.3 compressed; 5 mm spare with the helix seated) ──
-BOSS_R, BOSS_DEPTH = 17.5, 3.0                           # below the cap: 5 mm total
+BOSS_R, BOSS_DEPTH = 13.5, 3.0                           # Ø27, hidden under the helix's Ø27.5 base (render: a
+                                                         # clear Ø35 boss showed the LED around it); 5 mm total
 FLOOR = 5.0 - 3.3                                        # 1.7 clamped floor
 CB_D, SMA_D = 12.0 + RESIN_HOLE_COMP, 6.35 + 0.5          # counterbore for nut + washers; 1/4"-36 clearance
 N_RIB, RIB_W, RIB_H0, RIB_H1, RIB_AZ0 = 6, 2.5, BOSS_DEPTH, 0.8, 30.0
@@ -80,6 +85,8 @@ def optic(x, y, z):
     if Z_TIP <= zl <= Z_TOP:
         r_out = R_OUT - max(zl - Z_CH_O, 0.0)
         r_in = R_RIM - max(zl - Z_CH_I, 0.0) if zl < Z_RIM else -1.0
+        if zl <= Z_CH_I:                                     # vertical flutes on the sleeve's inside: sideways spread
+            r_in = r_in - _ridge((np.arctan2(Y, X) + np.pi) * R_FLUTE)
         if zl <= Z_CH_O:
             r_out = r_out + _ridge(zl)                       # lenticular rings on the sleeve's outside
         solid |= (r <= r_out) & (r >= r_in)
@@ -106,12 +113,13 @@ def optic(x, y, z):
     for sx in (-1, 1):
         for sy in (-1, 1):
             u = (sx * X + sy * Y) / np.sqrt(2); t = (sx * X - sy * Y) / np.sqrt(2)
-            pil = (u >= PIL_U0) & (u <= PIL_U1) & (np.abs(t) <= PIL_HW) & (zl >= Z_TIP) \
+            rg = _ridge(zl)                                  # rings on the pillar and web faces too: no clear windows
+            pil = (u >= PIL_U0) & (u <= PIL_U1 + rg) & (np.abs(t) <= PIL_HW + rg) & (zl >= Z_TIP) \
                 & (zl <= Z_CH_O - 4.0 + (PIL_U1 - u))           # 45 deg top running into the chamfer
             u_out = U_SCREW + PAD_R
             z_bot = np.where(u >= U_SCREW - PAD_R, Z_TAB, Z_TAB + 1.0)   # only the pad touches the tab
             hw = BUT_HW + np.clip(u - (U_SCREW - PAD_R - (PAD_R - BUT_HW)), 0, PAD_R - BUT_HW)   # web -> pad, 45 deg
-            but = (u >= PIL_U0) & (np.abs(t) <= hw) & (zl >= z_bot) & (zl <= Z_TAB + PAD_T + (u_out - u)) \
+            but = (u >= PIL_U0) & (np.abs(t) <= hw + rg) & (zl >= z_bot) & (zl <= Z_TAB + PAD_T + (u_out - u)) \
                 & ((u <= U_SCREW) | ((u - U_SCREW) ** 2 + t * t <= PAD_R ** 2))
             ds = np.sqrt((u - U_SCREW) ** 2 + t * t)
             nut = (zl >= Z_TAB + PAD_T) & (ds < np.minimum(NUT_LAND_D / 2 + (zl - Z_TAB - PAD_T), NUT_DRV_D / 2))

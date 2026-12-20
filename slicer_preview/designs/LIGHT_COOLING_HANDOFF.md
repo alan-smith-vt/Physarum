@@ -243,6 +243,11 @@ through a phone camera.
       rather than an even glow (far field is still axisymmetric); vertical flutes on the sleeve's inside would add
       the sideways spread;
     - fine vertical streaks are partly the 0.2 mm marching-cubes mesh, not the part.
+    Fixed (user, same day) and re-rendered: boss Ø27 (under the helix base), vertical flutes inside the sleeve
+    (628 round, 0.4 mm), rings on the pillar and buttress faces. Result: no LED crescent around the helix, no clear
+    windows at the pillars (they read as slightly brighter textured strips), the sleeve glows evenly all round.
+    Left: the chamfer is still a clear band (no texture: its outside faces down in print; its inside faces up in
+    print, so rings there would print); the rib pointing at the viewer reads as a bright line (light guide).
     Mount (user): feet from the four sleeve pillars to the cooler's CPU-plate screws (80 mm square, at ±40, ±40);
     each Ø12 × 3 mm foot pad sits on the backplate tab under the same nut, so the lamp + helix stay one unit with
     the cooler. Screws are M2.5 (user) with 5.5 mm clear above today's nuts: pad 3 + nut 2 leaves 2.5 mm. Pad hole

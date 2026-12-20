@@ -135,9 +135,19 @@ def build():
     def band(v, lo, hi):
         return math_node('MULTIPLY', math_node('GREATER_THAN', v, lo), math_node('LESS_THAN', v, hi))
 
-    m_sleeve = math_node('MULTIPLY', band(r, 41.3, 42.4), band(zl, 12.2, 37.8))
-    m_cap = math_node('MULTIPLY', band(zl, 42.6, 43.25), band(r, 17.8, 34.0))
-    height = math_node('ADD', math_node('MULTIPLY', m_sleeve, ridge(zl)), math_node('MULTIPLY', m_cap, ridge(r)))
+    sepn = N.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Normal'], sepn.inputs[0])
+    vert = math_node('LESS_THAN', math_node('ABSOLUTE', sepn.outputs[2]), 0.3)          # vertical faces only
+    # rings: outside of the sleeve + the pillar and buttress faces (everything vertical outside r 41.3)
+    m_ring = math_node('MULTIPLY', vert, math_node('MULTIPLY', math_node('GREATER_THAN', r, 41.3), band(zl, 6.5, 37.8)))
+    # flutes: inside of the sleeve, a whole number round (N_FLUTE at 0.4 mm on R_FLUTE)
+    n_flute = round(2 * math.pi * 40.0 / 0.4); r_flute = n_flute * 0.4 / (2 * math.pi)
+    m_flute = math_node('MULTIPLY', vert, math_node('MULTIPLY', band(r, 39.4, 40.4), band(zl, 12.2, 37.0)))
+    s_flute = math_node('MULTIPLY', math_node('ADD', math_node('ARCTAN2', y, x), math.pi), r_flute)
+    # cap underside rings (the boss is Ø27 now)
+    m_cap = math_node('MULTIPLY', band(zl, 42.6, 43.25), band(r, 13.8, 34.0))
+    height = math_node('ADD', math_node('ADD', math_node('MULTIPLY', m_ring, ridge(zl)),
+                                        math_node('MULTIPLY', m_cap, ridge(r))),
+                       math_node('MULTIPLY', m_flute, math_node('MULTIPLY', ridge(s_flute), -1.0)))
     bump = N.new('ShaderNodeBump'); bump.inputs['Distance'].default_value = 1.0
     L.new(height, bump.inputs['Height']); L.new(bump.outputs['Normal'], p.inputs['Normal'])
     optic.data.materials.clear(); optic.data.materials.append(m); smooth(optic, 40)
