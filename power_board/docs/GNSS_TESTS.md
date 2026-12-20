@@ -103,6 +103,14 @@ RX2/TX2 + 3V3/GND = UART2, meant for RTK corrections (RTCM in from a radio/NTRIP
   the 12-18 MON-RF reading may have come over USB. Untested which.
 - 57 PPS edges with no fix after the cable shuffle, then none: handling glitches on the loose PPS wire.
 - Live view for walking: `tools/gnss_live.py` on the Pi + the GNSS View phone app (LensAndroid `gnssview/`).
+- **Outdoor walk on Pi 5V, board in the rig (23:07-23:11 EST, live view on the phone):** no fix in 290 epochs; peak
+  best 31 / top-4 30 dB-Hz, then mostly 1 SV at ~18; never more than 7 seen, none >= 35. Log: `gnss_logs/2026-12-19/pi/`.
+- **Board alone, USB-C to the desktop, same window spot, Pi powered off (3 min):** fix in < 30 s, 163 of 179 epochs
+  fixed (DGNSS from ~2 min), 12 used, 24-30 seen, best 40-42, top-4 ~39 (peak 42.2), 5-10 SVs >= 35.
+  About +11 dB and 3x the satellites vs the same spot on Pi power. **The rig electronics are the problem; the
+  board, antenna and cable are fine.** Next, at the same spot: (A) USB power + Pi on with GND/TX/RX/PPS only;
+  (B) A + red 5V on, USB off; (C) board alone on USB next to the running Pi in its in-case position. That splits
+  conducted 5V noise, ground/UART-coupled noise and radiated noise.
 
 ## Tools
 
