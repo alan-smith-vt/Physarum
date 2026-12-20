@@ -50,7 +50,7 @@ OUT = COV_IN + 2 * WALL          # 51.62, base plate the same
 
 BOSS = 7.0                       # standoff square
 SCREW = 2.9 + COMP               # M2.5 clearance
-NUT_W, NUT_T = 3.8 + 0.3, 1.7 + 0.6   # v1 (+0.3 both) was tight (user): here the nut's thickness runs along the
+NUT_W, NUT_T = 3.8 + 0.4, 1.7 + 0.6   # v1 (+0.3 both) was tight on both (user): width +0.4; the thickness runs along the
                                       # build direction and the pocket roof is a 4 mm bridge that overcures and sags
                                       # (the fan clip's +0.3 pocket had both dimensions in the plate plane)
 NUT_Z0 = PLATE_T + 0.9           # pocket 2.9 .. 5.2, 0.8 of standoff above it
