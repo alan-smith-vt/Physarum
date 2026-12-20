@@ -221,6 +221,10 @@ through a phone camera.
     underside; cap ridges inside. Rim ring = structural hub; cone 2.5-3 mm (behind mylar, thickness free); sleeve
     ~2 mm (≤1-1.5 if white resin later); four ~4 mm pillars in the sleeve at the stud angles carry the feet.
     Cone's chamber face is a 45° unsupported overhang when inverted: test strip first. Vent hole near the rim.
+    Mount (user): feet from the four sleeve pillars to the cooler's CPU-plate screws (80 mm square, at ±40, ±40);
+    each Ø12 × 3 mm foot pad sits on the backplate tab under the same nut, so the lamp + helix stay one unit with
+    the cooler. Needs ~3 mm more thread above the tab (longer screw or standoff): check. The rig connection comes
+    later through a separate load path (fan holes or another CPU-plate pattern). Sketch: sketches/lamp_optic_v1_sketch.py.
     Keep the driver and LED leads away from the helix and the coax (switching noise); light itself does not affect the signal.
 
 ## Water loop (DROPPED 2026-12-19: replaced by the AXP90 cooler; design intent, nothing modelled)
