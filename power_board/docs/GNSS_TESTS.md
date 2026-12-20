@@ -111,6 +111,15 @@ RX2/TX2 + 3V3/GND = UART2, meant for RTK corrections (RTCM in from a radio/NTRIP
   board, antenna and cable are fine.** Next, at the same spot: (A) USB power + Pi on with GND/TX/RX/PPS only;
   (B) A + red 5V on, USB off; (C) board alone on USB next to the running Pi in its in-case position. That splits
   conducted 5V noise, ground/UART-coupled noise and radiated noise.
+- **Board outside the case, ~1.5 ft crimped lead to the Pi (all 5 wires, Pi 5V), on the battery side (00:14 EST
+  12-20):** 3D fix, 12 used, 26-28 seen, best 35-37, top-4 ~34, HDOP ~0.7, PPS 9-10/10 s. So the board works on
+  Pi power once it is out of the Pi / power-board side of the case: the noise is radiated/near-field inside the case,
+  not (mainly) conducted on the 5V line. Still ~5 dB under the board alone (39), not yet a like-for-like spot.
+  **New problem: ~6-7 % of NMEA sentences fail their checksum** over the long lead at 460800 baud (0 on the short
+  lead): bit errors, so RAWX/SFRBX frames will be hit too. Fix before relying on PPK: twist TX/RX/PPS each with a
+  ground, keep the lead away from the power board, and/or drop UART1 to 115200 (the 1 Hz RAWX + SFRBX + NMEA
+  stream is ~1 kB/s; 115200 carries ~11 kB/s) with `gnss_config.py` and the Pi side to match.
+- The Pi clock reset to the last shutdown time after the reboot (no RTC battery / no network time): set by hand.
 
 ## Tools
 
