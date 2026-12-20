@@ -205,6 +205,16 @@ through a phone camera.
     sleeve 12 → 43: CV 0.15-0.16, ~2 % past 140°, 42-46 % out, forward 0.86-1.03 of the mean, whether or not the
     cone's top side is mirrored. The helix (Ø25 × 60, base Ø27.5, user) sits on a thickened solid boss at the cap
     centre, with a small hole for its SMA cable; the boss is modelled as absorbing.
+  - **Helix mount and cable (user, 2026-12-19):** RG316 cable, SMA female bulkhead one end, SMA male the other
+    (Amazon 2-pack, 60 cm). Bulkhead flange inside the chamber, 1/4"-36 thread up through the cap boss, helix
+    screws onto it. ~5 mm of thread is left with the helix fully seated, so either a 2.5 mm boss panel under the
+    nut + washer (counterbore in a Ø35 × 5 mm boss, ribs into the cap), or no nut: D-flat hole (if the thread has a
+    flat) + epoxy, full 5 mm boss. Hole ~Ø6.85 in the model (vertical holes print ~0.35 under).
+    Cable route: boss → down the cone's inner wall → through a slit in the cone (open to the Ø18 hole so the cable
+    lays in sideways, no threading the connector) → along the underside **under the mylar** (the mylar wraps over
+    the slit and the cable, so the mirror stays continuous) → out under the sleeve's bottom edge (~6.8 mm gap to
+    the backplate). Only the short run inside the chamber shades anything. Keep the driver and LED leads away
+    from the helix and the coax (switching noise); light itself does not affect the signal.
 
 ## Water loop (DROPPED 2026-12-19: replaced by the AXP90 cooler; design intent, nothing modelled)
 Loop order: pump -> LED block -> heatsink block -> reservoir -> pump. Expected flow 1.2-1.5 L/min (est., from a
