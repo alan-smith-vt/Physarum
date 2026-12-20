@@ -180,7 +180,17 @@ through a phone camera.
   - Result (est.): intensity within ±15 % (CV 0.11) from 0 to ~120°, 1 % of the output past 140°, 53 % of the LED
     flux out. No skirt needed: the cooler does the cut-off. Without the riser the CV rises to 0.16; without the
     hanging cone it is about the same (0.11) but needs a 50 mm tube.
-  - A Ø50 mm opal acrylic tube is a standard stock size and fits this. To verify next: renders of the three sites.
+  - Opal acrylic tubes turned out to have no US distributor (user); opal *sheet* is easy to get.
+- **User's design swept** (`sketches/light_user_cone_sweep.py`): Ø80 mirror cone (mylar both sides) with a bottom
+  hole, Ø27 shadow cone hanging from the cap centre with the helix on its base (above all the mylar, since mylar
+  blocks GNSS), diffuser cap annulus. The hole sets the forward light: forward (0-30°) / mean = 0.11 at Ø12,
+  0.45 at Ø18, 0.72 at Ø24, ~1.0 at Ø30-36, 1.2-1.5 at Ø42-50.
+  - As planned (open sides): CV 0.38-0.51; specular peaks ~2× near 60-70° and dips near 80°, roll-off by ~115°;
+    nothing past 140°; 41-54 % out. Hole Ø30 (cone 68°, tip 18 mm, shadow cone 45°, rim ~28 mm above the
+    emitter) gives forward = sideways; Ø42 (cone 82°, tip 18, rim ~21) is the most even but forward-heavy.
+  - With a diffusing sleeve from the cone tip to the rim (printed white, or diffuser film on a clear print):
+    CV 0.16-0.22 with a small hole (Ø12-18, cone 50°, tip 8-12 mm, rim ~37-40 mm), ~1 % past 140°, 40-46 % out.
+  - Helix size is a guess (Ø25 × 60).
 
 ## Water loop (DROPPED 2026-12-19: replaced by the AXP90 cooler; design intent, nothing modelled)
 Loop order: pump -> LED block -> heatsink block -> reservoir -> pump. Expected flow 1.2-1.5 L/min (est., from a
