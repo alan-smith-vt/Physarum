@@ -224,6 +224,11 @@ through a phone camera.
     underside; cap ridges inside. Rim ring = structural hub; cone 2.5-3 mm (behind mylar, thickness free); sleeve
     ~2 mm (≤1-1.5 if white resin later); four ~4 mm pillars in the sleeve at the stud angles carry the feet.
     Cone's chamber face is a 45° unsupported overhang when inverted: test strip first. Vent hole near the rim.
+    Corner (user): 45° outer chamfer, 7 mm, cap → sleeve, with the 2 mm wall following it (flat top Ø70, sleeve
+    Ø84 outside / Ø80 inside). No solid rim block: a thick clear corner would act as a light guide and glow as a
+    ring. The cone keeps an even wall and joins the inner chamfer face (r ~37, z ~40); light from the chamber does
+    pass through the clear cone to the mylar's back, so thick cone sections near the rim could glow too. Ribs run
+    out to the chamfer. Supersedes the "rim ring" hub above.
     Mount (user): feet from the four sleeve pillars to the cooler's CPU-plate screws (80 mm square, at ±40, ±40);
     each Ø12 × 3 mm foot pad sits on the backplate tab under the same nut, so the lamp + helix stay one unit with
     the cooler. Screws are M2.5 (user) with 5.5 mm clear above today's nuts: pad 3 + nut 2 leaves 2.5 mm. Pad hole
