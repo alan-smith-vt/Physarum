@@ -122,7 +122,7 @@ def reader():
     raw = None
     if LOG_DIR:
         os.makedirs(LOG_DIR, exist_ok=True)
-        raw = open(os.path.join(LOG_DIR, time.strftime("live_%Y%m%d_%H%M%S.ubx")), "ab")
+        raw = open(os.path.join(LOG_DIR, time.strftime("live_%Y%m%d_%H%M%S.ubx")), "ab", buffering=0)   # survive a power cut
     fd = os.open(TTY, os.O_RDONLY)
     buf = b""
     while True:
