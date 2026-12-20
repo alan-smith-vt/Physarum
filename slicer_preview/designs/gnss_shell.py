@@ -170,14 +170,20 @@ GAP_PLATE = 8.0
 H = OUT / 2
 
 
+# Plate frame: the viewer and printer are right-handed as (x, y up, z), so (plate x, plate z, up) is LEFT-handed:
+# board y must map to -plate z when board z (out of the wall) maps to up. v1 (printed 2026-12-20) had board y = +plate z
+# on the base (and the matching flip on the cover), so both parts came out mirrored left-right (user: SMA, USB-C and
+# the PPS exit all on the wrong side). v2 fixes the handedness; both parts must be reprinted.
+
+
 def _base_piece():
-    return implicit_piece(SPAN, TOP, OUT, lambda x, h, z: base(x + X_MIN, z - H, h),
+    return implicit_piece(SPAN, TOP, OUT, lambda x, h, z: base(x + X_MIN, H - z, h),
                           x0=-SPAN - GAP_PLATE / 2, z0=-H)
 
 
 def _cover_piece():
     # printed lid down: build height h = TOP - z; plate z axis = -y (flip about x)
-    return implicit_piece(SPAN, TOP - PLATE_T, OUT, lambda x, h, z: cover(x + X_MIN, H - z, TOP - h),
+    return implicit_piece(SPAN, TOP - PLATE_T, OUT, lambda x, h, z: cover(x + X_MIN, z - H, TOP - h),
                           x0=GAP_PLATE / 2, z0=-H)
 
 
