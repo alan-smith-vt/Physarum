@@ -207,9 +207,11 @@ through a phone camera.
     centre, with a small hole for its SMA cable; the boss is modelled as absorbing.
   - **Helix mount and cable (user, 2026-12-19):** RG316 cable, SMA female bulkhead one end, SMA male the other
     (Amazon 2-pack, 60 cm). Bulkhead flange inside the chamber, 1/4"-36 thread up through the cap boss, helix
-    screws onto it. ~5 mm of thread is left with the helix fully seated, so either a 2.5 mm boss panel under the
-    nut + washer (counterbore in a Ø35 × 5 mm boss, ribs into the cap), or no nut: D-flat hole (if the thread has a
-    flat) + epoxy, full 5 mm boss. Hole ~Ø6.85 in the model (vertical holes print ~0.35 under).
+    screws onto it. ~5 mm of thread is left with the helix fully seated. **Chosen (user):** the cable's own nut,
+    flat washer and spring washer clamp the bulkhead from the top, so the helix comes on and off without
+    disturbing the wiring. Clamped floor = 5 mm − (nut + washers, ~3-3.5 mm) ≈ 1.5-2 mm: measure the stack.
+    Boss Ø35 × 5 mm with a ~Ø12 counterbore down to that floor, ribs into the cap underneath.
+    Hole ~Ø6.85 in the model (vertical holes print ~0.35 under).
     Cable route: boss → down the cone's inner wall → through a slit in the cone (open to the Ø18 hole so the cable
     lays in sideways, no threading the connector) → along the underside **under the mylar** (the mylar wraps over
     the slit and the cable, so the mirror stays continuous) → out under the sleeve's bottom edge (~6.8 mm gap to
