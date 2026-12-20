@@ -98,8 +98,9 @@ RX2/TX2 + 3V3/GND = UART2, meant for RTK corrections (RTCM in from a radio/NTRIP
 - Window test, antenna just outside an office window: Pi 5V then USB-C power, 3 min each, same spot. Both weak
   and no fix: top-4 ~28 dB-Hz, best 29-32, 3-11 SVs seen. The spot limits it, so no A/B on power; but the same
   29-32 dB-Hz showed on Pi power, so a steady 15-20 dB penalty from the Pi 5V line would have hidden them.
-- The board did not answer UBX polls (MON-RF) over Pi TX -> board RX this time (18 polls, 0 replies), though it
-  did on 12-18: check that wire. Stream board -> Pi was clean (0 bad frames).
+- Pi TX -> board RX: after the rewiring back to the normal scheme the board answers UBX-MON-VER over the Pi UART
+  (`EXT CORE 1.00 (9e1716)`), so that direction works. UBX-MON-RF polls get no reply over the UART (before and after);
+  the 12-18 MON-RF reading may have come over USB. Untested which.
 - 57 PPS edges with no fix after the cable shuffle, then none: handling glitches on the loose PPS wire.
 - Live view for walking: `tools/gnss_live.py` on the Pi + the GNSS View phone app (LensAndroid `gnssview/`).
 
