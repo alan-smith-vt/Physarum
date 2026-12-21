@@ -42,6 +42,8 @@ RES = arg('--res', 1400)
 VIEWS = arg('--views', 'side,above,top,low,cable,close').split(',')
 RESIN = arg('--resin', 'blue')        # blue: clear-blue + Tenacious blend; clear: Siraya Ultra-Clear (no tint)
 RIDGE_H = arg('--ridge-h', 0.15)      # lenticular ridge height (mm) at the 0.4 pitch; 0.2 = half-round
+MYLAR = arg('--mylar', 1)            # 0: no mirror film on the cone (the cone is plain resin)
+FROST = arg('--frost', 0.0)           # > 0: the resin as frosted glass of this roughness, rings bump off
 TAG = arg('--tag', '')                # output prefix, e.g. clear15 -> optic_clear15_<view>_ev<k>.png
 PFX = f'optic_{TAG}_' if TAG else 'optic_'
 EVS = (-4.0, -1.0, 2.0)               # exposure stops saved per view [tuned on a test render]
@@ -109,7 +111,7 @@ def build():
     m = bpy.data.materials.new('clear_blue_resin'); nt = m.node_tree; N = nt.nodes; L = nt.links
     p = N['Principled BSDF']
     p.inputs['Base Color'].default_value = (0.92, 0.96, 1.0, 1); p.inputs['Transmission Weight'].default_value = 1.0
-    p.inputs['Roughness'].default_value = 0.02; p.inputs['IOR'].default_value = 1.52
+    p.inputs['Roughness'].default_value = FROST if FROST > 0 else 0.02; p.inputs['IOR'].default_value = 1.52
     vol = N.new('ShaderNodeVolumeAbsorption')
     if RESIN == 'clear':                                              # Ultra-Clear: near-neutral, light absorption
         p.inputs['Base Color'].default_value = (1.0, 1.0, 1.0, 1)
@@ -158,7 +160,8 @@ def build():
                                         math_node('MULTIPLY', m_cap, ridge(r))),
                        math_node('MULTIPLY', m_flute, math_node('MULTIPLY', ridge(s_flute), -1.0)))
     bump = N.new('ShaderNodeBump'); bump.inputs['Distance'].default_value = 1.0
-    L.new(height, bump.inputs['Height']); L.new(bump.outputs['Normal'], p.inputs['Normal'])
+    if FROST <= 0:                                                    # frosted: roughness stands in for the rings
+        L.new(height, bump.inputs['Height']); L.new(bump.outputs['Normal'], p.inputs['Normal'])
     optic.data.materials.clear(); optic.data.materials.append(m); smooth(optic, 40)
 
     # ── mylar on the cone's underside ──
@@ -171,7 +174,10 @@ def build():
     for a_, b_ in zip(rows, rows[1:]):
         for i in range(seg):
             bm.faces.new((a_[i], a_[(i + 1) % seg], b_[(i + 1) % seg], b_[i]))
-    smooth(obj('mylar', bm, m_myl), 60)
+    if MYLAR:
+        smooth(obj('mylar', bm, m_myl), 60)
+    else:
+        bm.free()
 
     # ── SMA bulkhead + nut stack, helix, RG316 ──
     brass = mat('sma_gold', (0.95, 0.75, 0.35), 1.0, 0.2); steel = mat('sma_steel', (0.7, 0.7, 0.72), 1.0, 0.25)
@@ -253,8 +259,9 @@ def montage():
             ax = axs[i][k] if len(rows) > 1 else axs[k]
             ax.imshow(mpimg.imread(OUT / f'{PFX}{v}_ev{k}.png')); ax.axis('off')
             ax.set_title(f'{v}, exposure {ev:+.0f} EV', fontsize=11)
-    fig.suptitle(f'Optic v1 on the light head, lit only by the LED (Cycles; {RESIN} resin, mylar cone, '
-                 f'lenticular rings {RIDGE_H} mm as bump)', fontsize=14)
+    tex = f'frosted (roughness {FROST})' if FROST > 0 else f'lenticular rings {RIDGE_H} mm as bump'
+    fig.suptitle(f'Optic v1 on the light head, lit only by the LED (Cycles; {RESIN} resin, '
+                 f'{"mylar cone" if MYLAR else "no mylar"}, {tex})', fontsize=14)
     fig.tight_layout(rect=(0, 0, 1, 0.97)); out = OUT / f'{PFX}montage.png'; fig.savefig(out, dpi=55); print(out)
 
 

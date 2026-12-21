@@ -87,8 +87,12 @@ def valid(r_hole, alpha_b, z_tip, alpha_s):
     return True
 
 
-def trace(O, D, g, r_hole, alpha_b, z_tip, alpha_s, sleeve=False, inner_mirror=True, shadow=True):
-    """inner_mirror=False: the big cone's top side and the shadow cone absorb (worst case, no mylar inside)."""
+def trace(O, D, g, r_hole, alpha_b, z_tip, alpha_s, sleeve=False, inner_mirror=True, shadow=True,
+          cone_diffuser=None, wall=None):
+    """inner_mirror=False: the big cone's top side and the shadow cone absorb (worst case, no mylar inside).
+    cone_diffuser=(tau, rho): the big cone is a frosted wall (no mylar) that transmits tau / scatters back rho,
+    Lambertian, instead of a mirror (2026-12-21: the clear print with no mylar looked better).
+    wall=(tau, rho): use these for the cap and sleeve instead of the opal TAU / RHO."""
     tb, ts, z_rim, z_as = geometry(r_hole, alpha_b, z_tip, alpha_s)
     c0b = r_hole - z_tip * tb
     w = xp.ones(len(O)); out_d, out_w = [], []
@@ -118,6 +122,14 @@ def trace(O, D, g, r_hole, alpha_b, z_tip, alpha_s, sleeve=False, inner_mirror=T
         newD = D.copy(); alive = xp.zeros(n, bool)
         for key, c1 in (('big', tb), ('sh', ts)):                 # mirrors
             m = hit & (t == ts_[key])
+            if key == 'big' and cone_diffuser is not None:
+                nc = xp.concatenate([rho[:, :2], xp.full((n, 1), -c1)], 1) / np.sqrt(1 + c1 * c1)
+                ct, cr = cone_diffuser
+                fwd = xp.where(((D * nc).sum(1) > 0)[:, None], nc, -nc)
+                thr = g.random(n) < ct / (ct + cr)
+                dirs = C.lambert(xp.where(thr[:, None], fwd, -fwd), g, n)
+                newD = xp.where(m[:, None], dirs, newD); w = xp.where(m, w * (ct + cr), w); alive |= m
+                continue
             nc = xp.concatenate([rho[:, :2], xp.full((n, 1), -c1)], 1) / np.sqrt(1 + c1 * c1)
             if not inner_mirror:                                   # top side of the big cone, or the shadow cone
                 m = m & ((D * nc).sum(1) < 0) if key == 'big' else m & False
@@ -128,9 +140,10 @@ def trace(O, D, g, r_hole, alpha_b, z_tip, alpha_s, sleeve=False, inner_mirror=T
             nrm = xp.asarray([[0.0, 0, 1]]) if key == 'cap' else rho
             nrm = xp.broadcast_to(nrm, (n, 3))
             fwd = xp.where(((D * nrm).sum(1) > 0)[:, None], nrm, -nrm)
-            thr = g.random(n) < TAU / (TAU + RHO)
+            wt, wr = wall if wall is not None else (TAU, RHO)
+            thr = g.random(n) < wt / (wt + wr)
             dirs = C.lambert(xp.where(thr[:, None], fwd, -fwd), g, n)
-            newD = xp.where(m[:, None], dirs, newD); w = xp.where(m, w * (TAU + RHO), w); alive |= m
+            newD = xp.where(m[:, None], dirs, newD); w = xp.where(m, w * (wt + wr), w); alive |= m
         # antenna absorbs
         O, D, w = (P + newD * 1e-4)[alive], newD[alive], w[alive]
     return xp.concatenate(out_d), xp.concatenate(out_w)
