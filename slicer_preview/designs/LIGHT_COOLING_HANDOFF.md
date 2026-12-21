@@ -81,6 +81,12 @@ screw), full ring kept round the screw. Drawing: `sketches/fan_clip_corner_sketc
 **Tomorrow (2026-12-21), with the user:** (a) the GNSS housing on the lidar rig, outside the Pi / power-board side:
 an attachment glued to the back wall by the battery, or a reprint of that wall; (b) the totem-pole mount above.
 
+**Mylar A/B (planned 2026-12-22, when the double-sided tape arrives):** the Ultra-Clear optic printed 2026-12-21
+looks better with no mylar (no LED reflection hot spot). Sim (`light_user_cone_sweep.py`, new frosted-cone mode,
+Lambertian guess T 0.85 / R 0.10): no mylar is CV 0.30 vs 0.15, up-light 1.40x vs 1.02x of the mean, horizon
+(80-100 deg) 0.79x vs 1.01x, 45 % vs 53 % out: the walls get ~20 % less. Real penalty likely smaller (the ridged
+clear resin scatters less than Lambertian). Test: same GoPro shots, locked exposure, before and after the mylar.
+
 **Next:**
 1. **Exposure test for the Siraya Ultra-Clear** before printing the optic: the 2.3 s in `light_optic_v1.py` is
    for the clear-blue + Tenacious 75/25 blend, not this resin. Then reprint the optic (±39 screws) in it.
