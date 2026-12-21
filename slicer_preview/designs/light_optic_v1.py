@@ -143,12 +143,12 @@ def optic(x, y, z):
                 for k in range(NEEDLE_N):
                     a = np.radians(90.0 + 360.0 / NEEDLE_N * k)          # one points back toward the lamp
                     nu, nt = U_SCREW - NEEDLE_DS * np.cos(a), NEEDLE_DS * np.sin(a)
-                    rr = NEEDLE_TIP_R + (NEEDLE_R - NEEDLE_TIP_R) * np.clip((zl - z_pad) / NEEDLE_TIP_L, 0, 1)
+                    rr = NEEDLE_TIP_R + (NEEDLE_R - NEEDLE_TIP_R) * min(max((zl - z_pad) / NEEDLE_TIP_L, 0.0), 1.0)
                     solid |= (u - nu) ** 2 + (t - nt) ** 2 <= rr ** 2
                 if zl >= Z_TOP - NEEDLE_BASE_T:
                     solid |= ds <= NEEDLE_BASE_R
                 zr = zl - (z_pad + NEEDLE_TIP_L + 2.0)
-                if zr > 0 and np.mod(zr, NEEDLE_RING_DZ) < NEEDLE_RING_H:
+                if zr > 0 and zr % NEEDLE_RING_DZ < NEEDLE_RING_H:
                     solid |= np.abs(ds - NEEDLE_DS) <= NEEDLE_RING_W / 2
 
     # holes: Ø18 cone hole, counterbore + SMA hole, cable slot, vents
