@@ -3,6 +3,40 @@
 Started as a planning note (2026-11-11/12); the sections further down are the history, newest additions at the
 end of "Mockup on the AXP90 cooler". This status block is current. Numbers marked **(est.)** are estimates.
 
+## Status 2026-12-21 (end of session)
+
+**Printed and in hand:**
+- **Optic v1 in Siraya Ultra-Clear** (2.5 s, bottom 15 s): works, looks better than the blue one; feet without
+  the nut sleeve (needle supports), elephant's-foot bevel, ±39 screws. No mylar yet (A/B test below).
+- **Fan clips v2** (blue): 1 mm longer, rib-side edge of the tab thinned, full ring round the screw. Fit not yet
+  reported.
+- **GNSS shell v3** (blue, `designs/gnss_shell.py`): v1 printed mirrored (plate handedness, fixed), nut pockets now
+  +0.4 width / +0.6 build-direction thickness, the tongue + hood removed (failed): one M2.5 x 6 screw foot only.
+  Fit of v3 not yet reported. GNSS board drawing: `sketches/gnss_board_sketch.py` (SparkFun's).
+- **Figure-8 spacers x4** (blue, `designs/figure8_spacer.py`): replace the 6 mm cage spacers; the LED posts move to
+  the fan pattern turned **11 deg** about the rig axis (hole spacing 11.15), so the LED head sits turned 11 deg vs
+  the cage. Only fit where the cage screw comes out (one corner is seized). Next batch: fold the second hole into
+  the SendCutSend cross plate instead (radial spokes, not a ring: lidar cost ~0.7 % of its field per post,
+  `sketches/lidar_cage_fov_sketch.py`).
+
+**Designed, not printed:** SMA dust cap (`designs/sma_cap.py`, 1/4"-36 right-hand, 3 fits +0.30/+0.45/+0.60 marked
+1-3 dots; keep the one that spins on cleanly and make it the default).
+
+**Decided:** head stays on ~100 mm posts for now (200 mm = 2x less GoPro sky blocked, est., but awkward); wire
+bundle = own silicone wires (LED+/LED- 18 AWG, +12 V, shared GND for fan + DIM-, DIM+; **LED- never shared**) in
+1/4" PET expandable braid, connectors crimped after sleeving; the light only lights the scene for the GoPro (sleeve
+hot spots are cosmetic).
+
+**Ultra-Clear calibration** (`designs/ultraclear_calibration.py` = 6 x Siraya V5 test model by pixel gray +
+texture coupons; STL in out/ref_siraya, re-download from siraya.tech if lost): results under Next 1 below.
+
+**Tool notes learned this session:**
+- `to_goo.py --gpu` ignores per-piece gray (`apply_grayscale`): dose ladders must be exported on the CPU.
+- In GPU mode the design's `np` can be CuPy: keep scalar maths in plain Python (np.clip on a float failed).
+- Part -> plate mappings must be proper rotations of (x, y up, z) or the print is mirrored.
+- Siraya's STL is 92 overlapping shells: slice per shell and OR (`siraya_exposure_test.py`), or overlaps print as holes.
+- `sdcp.py print` right after an upload returns Ack 1 once: retry.
+
 ## Status 2026-12-20
 
 **Working prototype.** CXB3590 on the AXP90-X36 cooler (backplate + 50 mm glass + wire spacers), LDH-65-1750W
