@@ -7,7 +7,7 @@ Hold each over the LED (low dim, through a phone camera) and compare how much of
 
     A  rings 0.15 out + flutes 0.15 in      today's sleeve
     B  rings 0.20 out + flutes 0.20 in      half-round ridges (steepest at this pitch)
-    C  rings 0.20 out, smooth in            one-sided, for comparison
+    C  rings 0.20 out + bumps 0.20 in       crossed: rings one side, 2-D bumps the other (user, 2026-12-20)
     D  bumps 0.20 out (hex 0.5), smooth in   2-D texture, one side
     E  bumps both sides                      2-D texture, both
     F  smooth both sides                     sand / bead-blast it; the no-texture reference
@@ -32,7 +32,7 @@ TEX_PAD = 0.3                    # room for texture outside the nominal wall
 #            out-rings out-bumps in-flutes in-bumps  (heights, mm; 0 = smooth)
 VARIANTS = [(0.15, 0.0, 0.15, 0.0),
             (0.20, 0.0, 0.20, 0.0),
-            (0.20, 0.0, 0.0, 0.0),
+            (0.20, 0.0, 0.0, 0.20),
             (0.0, 0.20, 0.0, 0.0),
             (0.0, 0.20, 0.0, 0.20),
             (0.0, 0.0, 0.0, 0.0)]
