@@ -11,8 +11,7 @@ Board frame (mm): origin at the board centre, x right, y up (SMA edge), z out of
   COVER walls + lid, inside 47.6 square, lid underside at 16 (10 above the board back). Three U-slots open at the
         cover's rim: SMA (top edge, x +2.3, 9 wide for the nut), wire exit (top edge, right of the SMA, over the free
         PPS-SMA footprint), USB-C (bottom edge, x 4.6..13.3, sized for a plug).
-CLOSURE (user, 2026-12-20): ONE screw. Right side: a tongue on the cover's rim hooks under a hood on the base; fit
-        the cover tilted (left side up), tongue first, pivot it down. Left side: one foot, M2.5 x 6 down through
+CLOSURE (user, 2026-12-20): ONE screw. (The right-side tongue + hood of v1/v2 failed and is removed in v3.) Left side: one foot, M2.5 x 6 down through
         the cover foot (45° gusset, bore for the head) into a captive square nut in the base foot.
 Print: base glue-face down; cover lid-down (slots open upward, no overhangs except the 4 mm nut-pocket roofs).
 """
@@ -87,7 +86,7 @@ HOOD_TOP = PLATE_T + TONGUE_T + HOOD_CLR + HOOD_ROOF_T   # 7.25 at the wall side
 def _wedge_top(x):
     """Tongue top surface: 45°, highest at the cover wall."""
     return PLATE_T + TONGUE_TIP + (OUT / 2 + TONGUE_L - x)
-X_MAX = HOOD_X1
+X_MAX = OUT / 2                  # v3: no hood (user, 2026-12-20: the tongue + hood failed, sanded off)
 SPAN = X_MAX - X_MIN
 
 
@@ -127,7 +126,7 @@ def base(x, y, z):
     # captive nut, slides in from the foot's outer end
     feet &= ~((np.abs(y) <= NUT_W / 2) & (-x >= FOOT_HOLE_X - NUT_W / 2) & (z >= NUT_Z0 - 2.0)
               & (z <= NUT_Z0 - 2.0 + NUT_T))
-    s |= feet | _hood(x, y, z)
+    s |= feet
     for sx in (-1, 1):
         for sy in (-1, 1):
             cx, cy = sx * HOLE, sy * HOLE
@@ -165,7 +164,7 @@ def cover(x, y, z):
     foot = (pad | gusset) & ~(_foot_hole(x, y, SCREW)) & ~(_foot_hole(x, y, CB_D) & (z > BASE_FOOT_TOP + COV_FOOT_T))
     tongue = (x >= OUT / 2 - 0.01) & (x <= OUT / 2 + TONGUE_L) & (np.abs(y) <= TONGUE_W / 2) & \
              (z > PLATE_T) & (z <= _wedge_top(x))
-    return shell | foot | tongue
+    return shell | foot
 
 
 GAP_PLATE = 8.0
