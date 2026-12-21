@@ -88,6 +88,12 @@ an attachment glued to the back wall by the battery, or a reprint of that wall; 
    top face. A short Ø70 disc test gives a lower bound only (a 38 mm part levers the base harder), so use that
    bound plus a safety factor, and refine on the real part rather than a tall proxy. Lever off at the new 0.5 mm
    edge bevel (elephant's-foot compensation, added 2026-12-20), before wash and cure; don't scrape across the face.
+   **Calibrated 2026-12-20** (`ultraclear_calibration`: 6 Siraya V5 test models by pixel gray, whole copy incl.
+   its 49 x 34 mm base card at that dose, bottom 15 s, normal 2.5 s): A 2.5 s best, B 2.25 s equal, C 2.0 s
+   worse but complete, D 1.75 s peel failures / no cube, E 1.5 s base card + inset features only, F 1.25 s
+   nothing. So **normal 2.5 s** (top of the ladder: nothing above it was tested). Bottom: E's card held at ~60 %
+   of 15 s (~9 s), F's at ~7.5 s didn't stick -> **bottom 15 s** (~1.7x the lower bound) for the optic. Gray to
+   dose isn't exactly linear on the LCD. Texture coupons: no visible difference, keep the original ridges.
 2. Mylar on the reprint: discharge the film, tack one edge, roll on, then glue/tape the rest (see the note below);
    double-sided tape instead of CA (CA fumes bloom on mylar and clear resin).
 3. Set the bucks to 12.0 V and lock the trimmers; set the cutoff; wire the belt case and the 6-wire bundle.

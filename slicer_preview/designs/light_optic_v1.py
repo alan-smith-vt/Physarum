@@ -28,8 +28,8 @@ import numpy as np
 from geometry import implicit_piece
 
 SUPPORTS = False
-EXPOSURE_S = 2.3                 # clear blue + Tenacious (v4 cartridges)
-BOTTOM_EXPOSURE_S = 20.0         # TODO for the Ultra-Clear: as low as still sticks (the Ø70 cap welded at 20 s)
+EXPOSURE_S = 2.5                 # Siraya Ultra-Clear: calibration 2026-12-20, A (2.5 s) best, B (2.25) equal
+BOTTOM_EXPOSURE_S = 15.0         # Ultra-Clear: the 60 % card (~9 s bottom) held, 50 % (7.5 s) didn't -> x1.7
 RESIN_HOLE_COMP = 0.35
 
 # ── optic (mm, lamp frame) ──
