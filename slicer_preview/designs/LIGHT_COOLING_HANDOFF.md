@@ -93,7 +93,11 @@ an attachment glued to the back wall by the battery, or a reprint of that wall; 
    worse but complete, D 1.75 s peel failures / no cube, E 1.5 s base card + inset features only, F 1.25 s
    nothing. So **normal 2.5 s** (top of the ladder: nothing above it was tested). Bottom: E's card held at ~60 %
    of 15 s (~9 s), F's at ~7.5 s didn't stick -> **bottom 15 s** (~1.7x the lower bound) for the optic. Gray to
-   dose isn't exactly linear on the LCD. Texture coupons: no visible difference, keep the original ridges.
+   dose isn't exactly linear on the LCD. Texture coupons (user, 2026-12-21, blur test: an M2.5 nut 1-2 cm behind
+   each coupon, looking straight through): A (today's 0.15 ridges, both sides) blurs at ~4-5 mm and loses the nut at
+   ~8 mm; E (bumps both sides) blurs at 4 mm, gone at 8 mm, and is blurrier off-axis; F (smooth) blurs at ~8 mm,
+   gone at 15-20 mm. So A is 2-3x the diffusion of a plain clear wall and close to E: **keep A**; E is the upgrade if
+   photos ever show banding. Both show some periodic, angle-dependent diffusion (regular pitch).
 2. Mylar on the reprint: discharge the film, tack one edge, roll on, then glue/tape the rest (see the note below);
    double-sided tape instead of CA (CA fumes bloom on mylar and clear resin).
 3. Set the bucks to 12.0 V and lock the trimmers; set the cutoff; wire the belt case and the 6-wire bundle.
