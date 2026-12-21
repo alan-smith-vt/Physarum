@@ -1,25 +1,26 @@
-"""Siraya Tech Craft Ultra-Clear calibration plate (2026-12-20): exposure test + optic texture coupons, one print.
+"""Siraya Tech Craft Ultra-Clear calibration plate (2026-12-20): exposure ladder + optic texture coupons, one print.
 
-  left:  designs/exposure_test.py, 6 cells at 100..50 % of EXPOSURE_S (pixel gray), full-dose bases
-  right: designs/optic_texture_coupon.py, 6 diffuser walls (A..F), full dose
-Bottom exposure: one value per file. This plate's small bases say little about the optic's Ø70 cap (see the
-light handoff: a Ø70 disc test gives a lower bound, then add a safety factor).
+  top:    designs/siraya_exposure_test.py: six copies of Siraya Tech's V5 test model, A..F = 100..50 % of EXPOSURE_S
+          (pixel gray), letter engraved in each model's ID area
+  bottom: designs/optic_texture_coupon.py: six diffuser walls (A..F, notches 1..6), at COUPON_DOSE
+Bottom exposure: one value per file. This plate's bases say little about the optic's Ø70 cap (see the light
+handoff: a Ø70 disc test gives a lower bound, then add a safety factor).
 
-    python generate.py ultraclear_calibration ; python to_goo.py ultraclear_calibration --gpu
+CPU export only (the --gpu path ignores per-piece gray):  python to_goo.py ultraclear_calibration
 """
-from designs import exposure_test as E
+from designs import siraya_exposure_test as S
 from designs import optic_texture_coupon as C
 from modifiers import apply_grayscale
 
 SUPPORTS = False
-# Uncalibrated resin (2026-12-20, user: "similar to blue but maybe a bit less"): the cells bracket the blue blend's
-# 2.3 s from above and run down to half: 2.5 / 2.25 / 2.0 / 1.75 / 1.5 / 1.25 s. A clear resin with no pigment
-# usually wants less than the tinted blend, so the winner is expected in the 1.75-2.25 s cells.
+# Uncalibrated resin (user: "similar to blue but maybe a bit less"): 2.5 / 2.25 / 2.0 / 1.75 / 1.5 / 1.25 s brackets
+# the blue blend's 2.3 s from above; a clear resin with no pigment usually wants less.
 EXPOSURE_S = 2.5
-BOTTOM_EXPOSURE_S = 15.0         # small bases only; the optic's own bottom exposure comes from the Ø70 disc test
-COUPON_DOSE = 0.85               # coupons at ~2.1 s: a bit under blue, so the 0.15 mm ridges aren't blurred by bleed
+BOTTOM_EXPOSURE_S = 15.0
+COUPON_DOSE = 0.85               # ~2.1 s: a bit under blue, so the 0.15 mm ridges aren't blurred by bleed
 
-_coupons = C.pieces(x0=48.0, z0=-(2 * C.BASE_D + C.GAP + 4.0) / 2)
+_siraya, (_w, _d) = S.pieces(-(3 * 48.73 + 2 * S.GAP) / 2, -13.5)          # z -13.5 .. 58.3
+_coupons = C.pieces(x0=-(3 * C.W + 2 * C.GAP) / 2, z0=-57.0)                # z -57 .. -34
 for _p in _coupons:
     apply_grayscale(_p, round(255 * COUPON_DOSE))
-PIECES = list(E.PIECES) + _coupons
+PIECES = _siraya + _coupons
