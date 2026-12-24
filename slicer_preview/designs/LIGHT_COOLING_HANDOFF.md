@@ -58,6 +58,27 @@ LED+/LED- (18 AWG silicone), fan +12/GND, DIM+/DIM- (thin). No connector between
 KSD9700 75 °C normally open on the copper base beside the LED ceramic, under the glass on a 0.5 mm thermal pad,
 across DIM+/DIM- at the head (never in series with the LED: OVP latch + hot-plug).
 
+**Power wiring bench session (2026-12-24, in progress; overrides the 12.0 V / 2.2 k and 15 / 16.5 V values elsewhere):**
+- Buck (D-SUN LM2596 board): set to **9.5 V**, not 12.0, for a quieter fan. Pot feed resistor becomes **470 ohm (1/2 W)**
+  or the nearest available (max DIM ~9.1 V, ~91 %; 1 k gives ~8.6 V). Never omit it: the thermal switch would short
+  the buck with the pot at maximum. As shipped the output sat at 19.4 V from 20 V in and needs many trimmer turns.
+- Cutoff board: arrived at 18 V off, 2 V gap. Now **15.0 V off, 1.5 V gap (back on at 16.5 V)**, checked
+  on the bench. 2.5 V was tried first, but the board also stays off at power-up below the reconnect point (confirmed at
+  16.5 V in), so a part-used pack would not restart. If a nearly empty pack cycles the light, try 2.0 V. Buttons: tap left = show cutoff, tap right =
+  show gap, **double-tap = edit**, hold left = display calibration (keep it matching a meter), hold right = unknown,
+  leave at 0.
+- **Whole chain works on the bench (user):** supply -> cutoff -> driver + buck -> LED, fan, pot. Buck 9.5 V; 470 ohm (reads
+  460) + 10 k pot gives DIM 0-9.2 V; **3.4 A total at 20 V in, max brightness (68 W)**. Bleed resistor is 47 k (not 22 k)
+  across the driver output, driver side of the XT30. LED leads: existing 22 AWG runs to the XT30 at the head, 18 AWG
+  from there down. Set the bench limit to 5 A before turning the LED on (at 0.5 A the supply collapses).
+- **No XT30 on the battery lead (user, 2026-12-24; replaces the earlier plan):** adapter and electronics share one rigid box,
+  the adapter's switch turns it off and the pack comes out for transport. The adapter's 12 AWG leads don't fit the
+  cutoff's screw terminals: splice to short 16 AWG tails, 10 A fuse in the adapter. The only XT30 is at the LED head.
+- **Runs on DeWalt packs through the adapter (user, 2026-12-24):** full 8 Ah (a little above 20 V), under-half 8 Ah (17.6 V
+  light off, 17.2 V at max brightness, so ~0.4 V sag) and an old full 4 Ah (stiff in the adapter, probably dirty
+  contacts). Adapter leads were spliced to 18 AWG, not 16.
+- To do: run a pack down to the cutoff (watch for on/off cycling), repeated fan starts at 9.5 V, thermal switch (due 2026-12-24), full-power run at 9.5 V fan.
+
 **Ordered 2026-12-20 (Amazon):** DeWalt 20V 2 × 8 Ah + charger; 2-pack DeWalt 20V adapter with switch + fuse
 (12 AWG; swap its fuse for a 10 A blade, standard ATO size, from the roommate's car kit); 12-36 V low-voltage
 cutoff 2-pack (XH-M609 type); Amass XT30 pigtails (16 AWG, 6); 18 AWG silicone hook-up wire, 6 colours;
