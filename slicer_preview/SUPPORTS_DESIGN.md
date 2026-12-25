@@ -1,5 +1,14 @@
 # Automatic support suite: design (2026-11-01, not started)
 
+**Update 2026-12-24: stages 1-3 exist as `trees.py`** (first use: `designs/light_power_box_stand.py`, check with `trees_check.py`).
+Tips by farthest-point sampling, branches that merge going down, trunks on the plate with cross-braces, fine needles for small
+patches. ~10 s to plan, supports stamped per layer in small windows. Learned from the user on the way:
+- Never root a branch on a wall of the part: it won't come off. Trunks stand on the plate; the part only gets fine tips.
+- Route early round an edge at full thickness (tight spots cost more) instead of squeezing past it.
+- Joints: axes meet inside the trunk at the lean angle, thickness changes gradually; no shelves or collars.
+- Keep 1 mm between branches and part, counting edges just below a branch too; never thread a branch through a hole or gyroid.
+Still open: presets per resin, keep-out faces, hooking it into `compose.py` for any design. Not printed yet.
+
 **Why:** `designs/pi_box_v4_cart_tilt.py` proved generated supports work. But it evaluates every column over the whole
 layer image on every layer: 328 columns × ~12 M px per layer, about 4 G operations per layer, so the cartridge plate
 export takes ~13 min, almost all of it supports. We also want trees/lattices off the plate and needles for part-to-part

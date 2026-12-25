@@ -139,7 +139,7 @@ XS, SKIN_CLR, FILLET = 54.0, 0.3, 1.5
 def slots(x, y, z):
     """What the box leaves open for the tray's fingers (z <= ZF, x < X0)."""
     full = (z <= FL + (XS - x)) & (x < XS)
-    grow = np.maximum(FILLET - (x - FLX), 0.0)
+    grow = np.maximum(FILLET - (x - FLX), 0.0) + min(max(z - 4.8, 0.0), 1.8)      # rib tops chamfered: area falls gradually
     m = y < -1e9
     for c, b, _ in GROOVES:
         m = m | (full & (abs(y - c) <= b + grow))
@@ -161,10 +161,15 @@ def sq(x, y, c, s=NUT):
 
 # ── solid load paths; everything else in the floors and walls is the rig core's sheet gyroid (12 mm, 0.35), open through ──
 GYR_P, GYR_T, RAMP = 12.0, 0.35, 6.0
+GYR_LO, GYR_HI = 3.0, 6.4                    # see fill_box; the driver sits on the strips and rails
+DISHES = [(26.0, 51.0, 83.5, 97.0), (26.0, 51.0, 107.0, 116.3), (26.0, 34.5, 29.5, 46.5)]    # wide blocks under the adapter / slot: x0, x1, y0, y1
 M4_Y, POST0, POST1 = AD_HOLES[1][1], FR_BOSS[0][1], FR_BOSS[1][1]
 # across the box, from the joint's ribs to the far wall: (centre, half width)
-CROSS = [(20.5, 6.5), (M4_Y, 5.0), (65.0, 4.0), (105.0, 7.5), (FUY - 1.3, 3.5)]    # frame post + driver rail | adapter M4
+CROSS = [(18.0, 2.0), (M4_Y, 2.4), (72.0, 2.0), (105.5, 2.2)]    # frame post + driver rail | adapter M4
 #                                       | mid rib | driver rail, bracket, frame post, upper joint | fuse rib
+
+
+HAUNCH = 2.8                                 # extra half width of the cross strips over the first 18 mm inside the box edge
 
 
 def bands(v, lines):
@@ -177,32 +182,60 @@ def bands(v, lines):
 GYR_DX, GYR_DY = 1.7, 0.5                    # phase: every wall's 2.5 mm slab cuts the sheet without print islands (scanned)
 
 
+# Floor v5 (2026-12-24): peak layer area under ~8,000 mm2 and no cliff where the floor ends (the first box: 12,500 -> 1,700).
+# Everything narrows upward by 45 deg or less, so nothing overhangs. Offsets in mm above the plate.
+TAPER_Z, TAPER, FILLET_W = 0.5, 4.0, 5.0     # strips start narrowing here; by this much per side at the floor's top; wall fillet
+
+
+def taper(z):
+    return TAPER * min(max((z - TAPER_Z) / (5.0 - TAPER_Z), 0.0), 1.0)      # done by z = 5, above the skin's first layers
+
+
+def pads(x, y):
+    """Solid under everything that stands on the box floor."""
+    m = rect(x, y, DX - 2.6, DX - 0.2, CY - 28.5, CY + 28.5) | rect(x, y, DX + DR_W + 0.2, DX + DR_W + 2.2, CY - 28.5, CY + 28.5)
+    m = m | rect(x, y, CX - 16, CX + 16, DY - 2.8, DY - 0.1) | rect(x, y, CX - 16, CX + 16, DY + DR_L + 0.1, DY + DR_L + 2.8)
+    m = m | rect(x, y, FUX + 8.5, FUX + 41.5, FUY - 2.6, FUY)
+    m = m | rect(x, y, X0, X0 + RELIEF + W + 0.8, Y0, YR + W + 0.6)     # stepped-in wall
+    for c in FR_BOSS:
+        m = m | rect(x, y, c[0] - 5.4, X1, c[1] - 5.3, c[1] + 5.3)
+    return m | rect(x, y, CAR_X0 - 3.5, CAR_X0 + 3.3, CAR_Y0 - 2.7, CAR_Y0 + 5.3) | rect(x, y, CAR_X1 - 3.3, CAR_X1 + 2, CAR_Y0 - 2.7, CAR_Y0 + 5.3)
+
+
 def gyr(x, y, z, t=0.0):
     """t 0 .. 1: sheet thickness from GYR_T up to solid (the core's fill ramp), used under every solid band."""
     k = 2 * math.pi / GYR_P
     sz, cz = math.sin(k * z), math.cos(k * z)
     x, y = x + GYR_DX, y + GYR_DY
-    return abs(np.sin(k * x) * np.cos(k * y) + np.sin(k * y) * cz + sz * np.cos(k * x)) <= GYR_T + min(max(t, 0.0), 1.0) * (1.6 - GYR_T)
+    return abs(np.sin(k * x) * np.cos(k * y) + np.sin(k * y) * cz + sz * np.cos(k * x)) <= GYR_T + min(max(t, -0.2), 1.0) * (1.6 - GYR_T)
 
 
 def fill_box(x, y, z):
     f = keep_box(x, y, z)
     if z <= ZF:
-        return f | gyr(x, y, z)
+        # the gyroid fades out by HEIGHT (user: earlier than everything else): GYR_LO above the plate in the middle of an opening,
+        # GYR_HI beside the solid strips. Fading the sheets' thickness instead left thousands of sub-pixel crumbs.
+        d = abs(y - (Y0 + 2))
+        for c in [c for c, _ in CROSS] + [Y1 - 2]:
+            d = np.minimum(d, abs(y - c))
+        return f | (gyr(x, y, z, -0.12) & (z <= GYR_HI - (GYR_HI - GYR_LO) * np.minimum(d / 15.0, 1.0)))
     left = x < STEP + W + 0.1
     xl = x - slope_out(z) + STEP                                 # the pattern leans with the battery-side wall, so every layer
-    rim = (z - (ZW - 5 - RAMP)) / RAMP                           # cuts it like the upright part (else: crumbs on the slope)
+    rim = max((z - (ZW - 5 - RAMP)) / RAMP, 0.0)                           # cuts it like the upright part (else: crumbs on the slope)
     f = f | (left & gyr(xl, y, z, rim)) | (~left & gyr(x, y, z, rim))
     if z < ZD - 3:                                               # up into the clamp frame's wedge band
-        f = f | (left & (y > FR_Y0 - 3) & (y < FR_Y1 + 3) & gyr(xl, y, z, (z - (ZD - 3 - RAMP)) / RAMP))
+        f = f | (left & (y > FR_Y0 - 3) & (y < FR_Y1 + 3) & gyr(xl, y, z, max((z - (ZD - 3 - RAMP)) / RAMP, 0.0)))
     if z < EXIT_Z - 9:                                           # and into the cable exit's pad
-        f = f | ((x > X1 - W - 0.1) & (abs(y - EXIT_Y) <= 13) & gyr(x, y, z, (z - (EXIT_Z - 9 - RAMP)) / RAMP))
+        f = f | ((x > X1 - W - 0.1) & (abs(y - EXIT_Y) <= 13) & gyr(x, y, z, max((z - (EXIT_Z - 9 - RAMP)) / RAMP, 0.0)))
     return f
 
 
 def keep_box(x, y, z):
     if z <= ZF:                                                  # floor: the snap line, rim, cross ribs, one spine
-        return ((x < X0 + 12) | (x > X1 - 12) | (y < Y0 + 7) | (y > Y1 - 7) | bands(y, CROSS) | (abs(x - 100.0) <= 3))
+        g = taper(z)
+        flare = HAUNCH * np.minimum(np.maximum((X0 + 32 - x) / 14.0, 0.0), 1.0)     # strips widen toward the joint: it bends here next
+        return ((x < X0 + 4.4 - g * .4) | (x > X1 - 3.2 + g * .15) | (y < Y0 + 3.2 - g * .15) | (y > Y1 - 3.2 + g * .15) | pads(x, y)
+                | bands(y, [(c, max(h - g * .25, 1.0) + flare) for c, h in CROSS]))
     if z <= ZF + 3 or z >= ZW - 5:                               # foot and rim of every wall
         return (x > -1e9) & (y > -1e9)
     left, right, pot, top = x < STEP + W + 0.1, x > X1 - W - 0.1, y < YP + 0.1, y > YI - 0.1
@@ -227,7 +260,7 @@ def keep_tray(x, y, z):
 
 def tray(x, y, z):
     xr = X0 - 0.7
-    fill = keep_tray(x, y, z) | gyr(x + 1.0, y, z, (z - (ZB - 4 - RAMP)) / RAMP if z > ZF else 0.0)
+    fill = keep_tray(x, y, z) | gyr(x + 1.0, y, z, max((z - (ZB - 4 - RAMP)) / RAMP, 0.0) if z > ZF else 0.0)
     s = rect(x, y, -W, xr, Y0, Y1) & (0 <= z <= ZF) & fill
     seat = (x > FLX - 0.7) & (y < YB)
     if z <= ZF:
@@ -268,7 +301,14 @@ def box(x, y, z):
     s = s | (shell & fill_box(x, y, z))
     if z <= ZF:
         s &= ~((x < X0) & slots(x, y, z))
+        if z > ZF - 2.2:                                         # dished tops, 45 deg, 1.8 rim left at the top
+            q = 1.8 + ZF - z
+            for a, b, c, d in DISHES:
+                s &= ~rect(x, y, a + q, b - q, c + q, d - q)
     inside = rect(x, y, xi - 0.01, X1 - W + 0.01, YP - 0.01, YI + 0.01)
+    if ZF < z < ZF + FILLET_W:                                   # wall foot fillet, not under the fuse or in the wire opening
+        q = FILLET_W - (FILLET_W ** 2 - (ZF + FILLET_W - z) ** 2) ** .5
+        s |= inside & (y < 129) & ((x < xi + q) | (x > X1 - W - q) | (y < YP + q))
     if z > ZF:
         # driver: left stop, a rail at each end (it drops in between them, then slides left; no play along y), and a
         # 1 mm bump at the right that it drops over

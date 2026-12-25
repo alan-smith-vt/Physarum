@@ -88,6 +88,10 @@ the core's gyroid elsewhere; pot face, battery-side wall and the area round the 
   (`light_power_box_plate_box`, sent as light_power_box_v4.goo) started 2026-12-24 20:57, ~3 h 20. Next: tray (`light_power_box_plate_tray`,
   light_power_tray_v3.goo), then the covers (`light_power_box_plate_covers`, Ultra-Clear, 2.5 s; not exported yet).
   Files: `python to_goo.py <design> --gpu`; then `python goo_islands.py out/<file>.goo`.
+- **Layer area gamble:** box v4 (printing) peaks at 12,600 mm2 and drops to 1,700; limit is ~8,000. Fallbacks if it splits:
+  (a) `light_power_box_plate_box` as it is now (light_power_box_v8.goo): peak 7,800, tapered floor, same tray and green plates;
+  (b) `light_power_box_stand` (/powerstand): ONE piece standing on the pot face, no joint, tree supports from `trees.py`, peak
+  ~4,400 mm2, ~185 ml with supports, ~10 h (est.); not exported. The box as printed is commit e9092a0.
 - **Assembly:** the buck's two upper right wires must bend toward the fuse within ~3 mm of the board (frame arm); the red 12 AWG is
   cut once to pass the fuse holder.
 - **M3 captive nut pockets open on the build plate** (user): v1 drawn 5.6 x 5.6 printed 5.0 x 5.2, 5.6 x 7.6 printed 5.3 x 7.0;

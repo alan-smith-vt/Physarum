@@ -16,6 +16,7 @@ PREVIEW_DIR = os.path.join(SCRIPT_DIR, 'out', 'preview')
 
 ALIASES = {
     'powerasm': 'light_power_box_assembly',      # assembled, components as layers
+    'powerstand': 'light_power_box_stand',       # one piece, standing, tree supports
     'powerbox': 'light_power_box_plate_box',
     'powertray': 'light_power_box_plate_tray',
     'powercovers': 'light_power_box_plate_covers',
