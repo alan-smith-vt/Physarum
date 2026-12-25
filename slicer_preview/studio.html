@@ -20,8 +20,7 @@
   #view { position: fixed; inset: 0; }
   #view canvas { display: block; }
 
-  #side { position: fixed; left: 0; top: 0; bottom: 0; width: 292px; padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 18px; pointer-events: none; background: linear-gradient(90deg, #20282cf2 82%, #20282c00); }
-  #side > * { pointer-events: auto; }
+  #side { position: fixed; left: 0; top: 0; bottom: 0; width: 292px; padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 18px; background: #20282cf2; }
   #open { display: block; width: 100%; }
   #open b { display: block; font-size: 23px; line-height: 1.12; font-weight: 600; font-stretch: 85%; overflow-wrap: anywhere; }
   #open span { color: var(--soft); }
@@ -109,20 +108,24 @@ ctl.enableDamping = true; ctl.minDistance = .1; camera.near = .05; ctl.dampingFa
 scene.add(new THREE.HemisphereLight(0xe8f0f0, 0x39434a, .75));
 const key = new THREE.DirectionalLight(0xffffff, .7); key.position.set(-.5, .9, .8); scene.add(key);
 const plate = new THREE.Group(), comps = new THREE.Group(), marks = new THREE.Group(); scene.add(plate, comps, marks);
-let queued = false, moving = 0;
+let queued = false, moving = 0, held = false;
 const draw = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } };
 function frame() {
   queued = false;
   const more = ctl.update();
-  const dpr = Math.min(devicePixelRatio, 2) * (performance.now() - moving < 160 ? .6 : 1);     // coarser while it moves, sharp when it stops
-  if (Math.abs(renderer.getPixelRatio() - dpr) > .01) renderer.setPixelRatio(dpr);
   orb.position.copy(ctl.target); orb.scale.setScalar(camera.position.distanceTo(ctl.target) * .0045);
   renderer.render(scene, camera); label();
-  if (more || performance.now() - moving < 200) draw();
+  if (more || held || performance.now() - moving < 200) draw();
 }
 renderer.domElement.addEventListener('webglcontextlost', () => say('The graphics card dropped this page. Reload to bring it back.'));
 ctl.addEventListener('change', () => { moving = performance.now(); draw(); });
-ctl.addEventListener('start', draw); addEventListener('keydown', draw); addEventListener('keyup', draw);
+// The controls only note mouse moves; they show at the next frame. So never let the loop sleep while a button is down (drags got lost).
+const hold = (on) => { held = on; moving = performance.now(); draw(); };
+renderer.domElement.style.touchAction = 'none';
+renderer.domElement.addEventListener('pointerdown', (e) => { renderer.domElement.setPointerCapture(e.pointerId); hold(true); }, true);
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) addEventListener(n, () => hold(false), true);
+renderer.domElement.addEventListener('wheel', () => { moving = performance.now(); draw(); }, { passive: true });
+ctl.addEventListener('start', draw); ctl.addEventListener('end', draw); addEventListener('keydown', draw); addEventListener('keyup', draw);
 
 /* ── the solid: raymarched, so it can be cut anywhere and still show real interiors ── */
 const mat = new THREE.ShaderMaterial({
@@ -204,7 +207,7 @@ function voxelMesh(h, j1, over) {      // one quad per exposed voxel side, merge
 const fbox = new THREE.Mesh(new THREE.BufferGeometry(), fmat), fedge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: 0xff4d4d, transparent: true })), orb = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, depthTest: false }));
 fbox.visible = fedge.visible = false; fbox.frustumCulled = false; fbox.renderOrder = 1; fedge.renderOrder = 3; orb.renderOrder = 8; scene.add(fbox, fedge, orb);
 let F = null, busy = false;
-function unfocus() { F = null; fbox.visible = fedge.visible = false; mat.uniforms.f0.value.setScalar(1e6); mat.uniforms.f1.value.setScalar(1e6); fbox.geometry.dispose(); fbox.geometry = new THREE.BufferGeometry(); draw(); }
+function unfocus() { F = null; fbox.visible = fedge.visible = fcap.visible = false; mat.uniforms.f0.value.setScalar(1e6); mat.uniforms.f1.value.setScalar(1e6); fbox.geometry.dispose(); fbox.geometry = new THREE.BufferGeometry(); draw(); }
 async function focus() {
   if (!S || busy) return; busy = true; const c = ctl.target, m = S, half = clamp(camera.position.distanceTo(c) * .09, 1.5, 4); say('Working out the real voxels round the red dot');
   try {
@@ -213,10 +216,18 @@ async function focus() {
     const [w, d, n] = h.dims; F.a = new V3(...h.origin); F.b = F.a.clone().add(new V3(w * h.step[0], n * h.step[1], d * h.step[2])); F.solid = b.subarray(e + 1); mat.uniforms.f0.value.copy(F.a); mat.uniforms.f1.value.copy(F.b); fcut(); say('');
   } finally { busy = false; bar(); draw(); }
 }
-let ftimer = 0;
-function fcut() {      // the layer cut goes through the focus box too
-  if (!F) return; const n = F.dims[2], j = clamp(Math.round((mat.uniforms.hi.value.y - F.a.y) / F.step[1]), 0, n), id = j + '/' + (mode === 1); if (F.built === id) return; clearTimeout(ftimer);
-  ftimer = setTimeout(() => { if (!F) return; F.built = id; fbox.geometry.dispose(); fbox.geometry = voxelMesh(F, j, mode === 1); fbox.position.copy(F.a); fbox.visible = j > 0; fedge.visible = true; fedge.scale.copy(F.b).sub(F.a); fedge.position.copy(F.a).add(F.b).multiplyScalar(.5); draw(); }, F.built ? 120 : 0);
+const fclip = new THREE.Plane(new V3(0, -1, 0), 1e4); fmat.clippingPlanes = [fclip];
+const fcap = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xa58bff, side: THREE.DoubleSide })); fcap.visible = false; fcap.frustumCulled = false; fcap.renderOrder = 1; scene.add(fcap);
+function capMesh(h, j) {      // the top faces of one layer
+  const [w, d] = h.dims, v = h.solid, [sx, sy, sz] = h.step, P = [], y = (j + 1) * sy;
+  for (let k = 0; k < d; k++) { const o = w * (d * j + k), z = k * sz, q = z + sz; for (let i = 0; i < w;) { let e = i + 1; if (v[o + i] > 127) { while (e < w && v[o + e] > 127) e++; const x = i * sx, X = e * sx; P.push(x, y, z, x, y, q, X, y, q, x, y, z, X, y, q, X, y, z); } i = e; } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); return g;
+}
+function fcut() {      // follows the layer slider at once: the voxels are built once and clipped, only the cut face is new
+  if (!F) return; const n = F.dims[2], j = clamp(Math.round((mat.uniforms.hi.value.y - F.a.y) / F.step[1]), 0, n), over = mode === 1;
+  if (F.over !== over) { F.over = over; fbox.geometry.dispose(); fbox.geometry = voxelMesh(F, n, over); fbox.position.copy(F.a); fcap.position.copy(F.a); fedge.visible = true; fedge.scale.copy(F.b).sub(F.a); fedge.position.copy(F.a).add(F.b).multiplyScalar(.5); }
+  if (F.cut !== j) { F.cut = j; fcap.geometry.dispose(); fcap.geometry = j > 0 && j < n ? capMesh(F, j - 1) : new THREE.BufferGeometry(); }
+  fbox.visible = j > 0; fcap.visible = j > 0 && j < n; fclip.constant = j < n ? F.a.y + j * F.step[1] - .002 : 1e4;      // a hair low, so the next layer's undersides never show
 }
 
 /* ── state ── */
@@ -400,7 +411,7 @@ function machine() {
 }
 async function poll() { try { printer = await (await fetch('/api/printer')).json(); } catch { printer = null; } machine(); if (S) { if (follow && printer?.file === S.name) setLayer(printer.layer, true); else column(); } setTimeout(poll, 15000); }
 
-function size() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.setViewOffset(innerWidth, innerHeight, 0, 0, innerWidth, innerHeight); camera.updateProjectionMatrix(); if (S) column(); draw(); }
+function size() { renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.setViewOffset(innerWidth, innerHeight, 0, 0, innerWidth, innerHeight); camera.updateProjectionMatrix(); if (S) column(); draw(); }
 scene.onBeforeRender = () => { mat.uniforms.cam.value.copy(camera.position); mat.uniforms.pv.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); };      // before anything draws: both volumes use them
 addEventListener('resize', size); size(); poll();
 const [, , kind, name] = location.pathname.split('/'), ask = new URLSearchParams(location.search); if (name) open(kind, decodeURIComponent(name)).then(() => { if (S && ask.has('layer')) setLayer(+ask.get('layer')); if (ask.has('mode')) { setMode(+ask.get('mode')); bar(); }

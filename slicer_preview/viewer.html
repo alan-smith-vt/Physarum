@@ -520,7 +520,9 @@
      (drag, damping settle, WASD — update() returns true), or a pick/focus animation. ── */
   const MAX_FPS = 30;                     // cap while moving; idle costs nothing anyway
   const FRAME_MS = 1000 / MAX_FPS;
-  let lastFrame = -Infinity;
+  let lastFrame = -Infinity, held = false;   // keep drawing while a button is down: the controls only note the moves
+  renderer.domElement.addEventListener('pointerdown', () => { held = true; requestRender(); }, true);
+  for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => { held = false; requestRender(); }, true);
   function frame(now) {
     frameRequested = false;
     if (now - lastFrame < FRAME_MS - 1) {  // too soon: wait for a later vsync, render nothing
@@ -556,7 +558,7 @@
 
     if (ctl.update()) more = true;
     renderer.render(scene, camera);
-    if (more) requestRender();
+    if (more || held) requestRender();
   }
   requestRender();
 
