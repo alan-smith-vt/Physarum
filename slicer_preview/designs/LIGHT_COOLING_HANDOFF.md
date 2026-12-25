@@ -79,6 +79,27 @@ across DIM+/DIM- at the head (never in series with the LED: OVP latch + hot-plug
   contacts). Adapter leads were spliced to 18 AWG, not 16.
 - To do: run a pack down to the cutoff (watch for on/off cycling), repeated fan starts at 9.5 V, thermal switch (due 2026-12-24), full-power run at 9.5 V fan.
 
+**Power box (2026-12-24, `designs/light_power_box*.py`; viewer /powerasm, /powerbox, /powertray, /powercovers, /greenplates):**
+tray (DeWalt adapter, rocker finger slot, wire bay) + box (driver, cutoff, buck, fuse, pot) + clamp frame + buck bracket +
+2 clear covers, all printed flat. Joint: the box's 7 mm ribs cross its edge, the tray's five middle
+fingers are full depth with a short tapered tip under the box's skin (tray slides in sideways, before the adapter). Solid load paths,
+the core's gyroid elsewhere; pot face, battery-side wall and the area round the cable exit are solid (user).
+- **Prints (smoky, 2.8 s):** green plates v1 (nuts didn't fit, M3x6 too short), **v4 good** (`light_power_box_small`). Box
+  (`light_power_box_plate_box`, sent as light_power_box_v4.goo) started 2026-12-24 20:57, ~3 h 20. Next: tray (`light_power_box_plate_tray`,
+  light_power_tray_v3.goo), then the covers (`light_power_box_plate_covers`, Ultra-Clear, 2.5 s; not exported yet).
+  Files: `python to_goo.py <design> --gpu`; then `python goo_islands.py out/<file>.goo`.
+- **Assembly:** the buck's two upper right wires must bend toward the fuse within ~3 mm of the board (frame arm); the red 12 AWG is
+  cut once to pass the fuse holder.
+- **M3 captive nut pockets open on the build plate** (user): v1 drawn 5.6 x 5.6 printed 5.0 x 5.2, 5.6 x 7.6 printed 5.3 x 7.0;
+  v4 drawn 6.2 x 6.2 printed **5.8 x 5.8 (frame), 5.8 x 6.0 (bracket)**. Specific to recesses on the plate face: horizontal nut
+  recesses in later layers need less padding (box / tray side pockets: 5.7).
+- Screws: 10 x M3x6 (joint, cutoff, buck), 8 x M3x10 (frame 2, covers 6), 18 M3 square nuts 5.3 x 2.2. Adapter M4s pass 7 mm of floor.
+- **v4 fit accepted (user, 2026-12-24):** nuts go in, buck level on its 4 supports, M3x6 thread 3/4 to 7/8 through the nut with the boards on
+  (0.6 past it on paper).
+- Checks: `python -m designs.light_power_box_check` (collisions, hole alignment, overhangs), `designs/light_power_box_screws.py`,
+  `designs/light_power_box_strength.py` (bending along the joint: tray 310, box 680 mm3; a flat 3 mm flange is 194). Green plates v4: 2.7 thick in the file, **printed 2.5-2.6**
+  (user): no z growth in smoky at 2.8 s, so the box and tray have no trim, and the box is fitted to those thinner plates (LOSS, WEDGE).
+
 **Ordered 2026-12-20 (Amazon):** DeWalt 20V 2 × 8 Ah + charger; 2-pack DeWalt 20V adapter with switch + fuse
 (12 AWG; swap its fuse for a 10 A blade, standard ATO size, from the roommate's car kit); 12-36 V low-voltage
 cutoff 2-pack (XH-M609 type); Amass XT30 pigtails (16 AWG, 6); 18 AWG silicone hook-up wire, 6 colours;

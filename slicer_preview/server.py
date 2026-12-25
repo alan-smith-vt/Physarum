@@ -15,6 +15,11 @@ META_FILE = os.path.join(SCRIPT_DIR, '_meta.json')
 PREVIEW_DIR = os.path.join(SCRIPT_DIR, 'out', 'preview')
 
 ALIASES = {
+    'powerasm': 'light_power_box_assembly',      # assembled, components as layers
+    'powerbox': 'light_power_box_plate_box',
+    'powertray': 'light_power_box_plate_tray',
+    'powercovers': 'light_power_box_plate_covers',
+    'greenplates': 'light_power_box_small',     # light power box: clamp frame + buck bracket
     'battery': 'pi_box_bat_core',          # battery in the box
     'batteryFloor': 'pi_box_bat_lids',
     'batteryPanel': 'pi_box_bat_panel',
