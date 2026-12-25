@@ -81,7 +81,7 @@
 <body>
 <div id="view"></div>
 <aside id="side">
-  <button id="open" title="Open another design or print file (O)"><b>Open a print</b><span>Designs and .goo files</span></button>
+  <button id="open" title="Open another design or print file"><b>Open a print</b><span>Designs and .goo files</span></button>
   <div id="checks"></div>
   <div id="parts"></div>
   <button id="machine"></button>
@@ -301,9 +301,12 @@ function checks(m) {
 }
 
 /* ── component layers ── */
-const loader = new THREE.STLLoader();
+const loader = new THREE.STLLoader(); let parts = [], shown = [];
+function allParts() {      // O: hide every overlay, then bring the same ones back (all of them if none were on)
+  const on = parts.filter((i) => i.on()); if (on.length) { shown = on; on.forEach((i) => i.set(false)); } else (shown.length ? shown : parts).forEach((i) => i.set(true));
+}
 function loadParts(m) {
-  comps.clear(); const box = $('parts'), groups = {}; box.replaceChildren(); const off = JSON.parse(localStorage.studioOff || '{}');
+  comps.clear(); parts = []; shown = []; const box = $('parts'), groups = {}; box.replaceChildren(); const off = JSON.parse(localStorage.studioOff || '{}');
   for (const ov of m.overlays || []) {
     const g = groups[ov.group || 'Reference parts'] ||= (() => { const d = document.createElement('details'); d.innerHTML = `<summary><i></i><label><input type="checkbox"><span>${ov.group || 'Reference parts'}</span></label></summary><div></div>`; box.append(d);
       const o = { d, items: [], c: d.querySelector('input') }; o.c.onclick = (e) => { e.stopPropagation(); const v = o.c.checked; o.items.forEach((i) => i.set(v)); o.c.checked = v; }; return o; })();
@@ -311,7 +314,7 @@ function loadParts(m) {
     const c = l.firstChild, id = ov.group + '/' + ov.label, it = { mesh: null, set(v) { c.checked = v; if (v && !it.mesh) load(); if (it.mesh) it.mesh.visible = v; off[id] = !v; localStorage.studioOff = JSON.stringify(off); g.c.checked = g.items.some((i) => i.on()); draw(); }, on: () => c.checked };
     const load = () => { it.mesh = new THREE.Group(); comps.add(it.mesh); loader.load('/stl/' + ov.file, (geo) => { if (S !== m) return; geo.computeVertexNormals(); geo.computeBoundingBox(); const k = geo.boundingBox.getCenter(new V3()); geo.translate(-k.x, -k.y, -k.z); const op = ov.opacity ?? .35;
       for (const side of op >= .999 ? [THREE.DoubleSide] : [THREE.BackSide, THREE.FrontSide]) { const me = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: ov.color || '#48c', transparent: op < .999, opacity: op, side, depthWrite: op >= .999, clippingPlanes: planes })); me.position.copy(k); me.renderOrder = op < .999 ? 2 : 1; it.mesh.add(me); } draw(); }); };
-    c.onchange = () => it.set(c.checked); g.items.push(it); const v = !(off[id] ?? true); if (v) it.set(true);
+    c.onchange = () => it.set(c.checked); g.items.push(it); parts.push(it); const v = !(off[id] ?? true); if (v) it.set(true);
   }
 }
 const planes = [new THREE.Plane(new V3(0, -1, 0), 1e4)]; renderer.localClippingEnabled = true;
@@ -385,11 +388,11 @@ const bar = () => { for (const b of $('tools').querySelectorAll('button')) { if 
 for (const t of tools) { if (!t) { $('tools').append(document.createElement('hr')); continue; } const b = document.createElement('button'); b.textContent = t[0]; b.title = `${t[0]} (${t[1]})` + (t[0] === 'Focus' ? ': show the real print voxels round the red dot. Move the dot (Ctrl+click) and press again for a new spot' : '') + (t[0] === 'Swap' ? ': flip to the last print you had open, same view and height' : ''); b._on = t[3]; b._can = t[4]; b.onclick = () => { t[2](); bar(); }; $('tools').append(b); } bar();
 for (const [n, a] of [['Left / right', 'x'], ['Back / front', 'z']]) { $('cuts').insertAdjacentHTML('beforeend', `<span>${n}</span><input type="range" min="0" max="1" step=".002" value="0" aria-label="${n}, from"><input type="range" min="0" max="1" step=".002" value="1" aria-label="${n}, to">`); const [p, q] = [...$('cuts').querySelectorAll('input')].slice(-2); p.oninput = q.oninput = () => { cut[a] = [Math.min(+p.value, +q.value - .004), Math.max(+q.value, +p.value + .004)]; S && setLayer(layer, follow); }; }
 $('slice').onclick = () => $('inset').classList.toggle('big');
-addEventListener('keydown', (e) => {
+addEventListener('keydown', (e) => {      // runs before the camera controls, and keeps the keys used here from them (their F moves the dot, their arrows pan)
   if (e.target.tagName === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox') return; const k = e.key, n = { ArrowUp: 1, ArrowDown: -1, PageUp: 20, PageDown: -20 }[k];
-  if (n && S) { e.preventDefault(); setLayer(layer + n * (e.shiftKey ? 10 : 1)); return; } if (k === 'Escape') { $('inset').classList.remove('big'); if (F) { unfocus(); bar(); } if (measuring) { measuring = false; pts = []; marks.clear(); bar(); draw(); } return; }
-  if (k.toLowerCase() === 'o' && !e.ctrlKey) { e.preventDefault(); picker(); return; } const t = tools.find((t) => t && t[1].toLowerCase() === k.toLowerCase()); if (t && !e.ctrlKey && !e.altKey) { e.preventDefault(); t[2](); bar(); }
-});
+  if (n && S) { e.preventDefault(); e.stopPropagation(); setLayer(layer + n * (e.shiftKey ? 10 : 1)); return; } if (k === 'Escape') { $('inset').classList.remove('big'); if (F) { unfocus(); bar(); } if (measuring) { measuring = false; pts = []; marks.clear(); bar(); draw(); } return; }
+  if (k.toLowerCase() === 'o' && !e.ctrlKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) allParts(); return; } const t = tools.find((t) => t && t[1].toLowerCase() === k.toLowerCase()); if (t && !e.ctrlKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); t[2](); bar(); }
+}, true);
 
 /* ── opening things ── */
 let all = [];
