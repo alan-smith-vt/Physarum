@@ -83,7 +83,9 @@ across DIM+/DIM- at the head (never in series with the LED: OVP latch + hot-plug
 print was cancelled at layer 51 and the flat two-part box dropped (user). What the flat box taught (user), and the change in the one-piece:
 - Driver measures 22.3 (model 22.5: fine). Clamp frame too tight sideways and riding high: gaps were 0.31 (slope) / 0.42; now 0.7 / 1.4
   (box 1 mm wider, X1 140.5). The printed green plates v4 stay as they are (small one: two corners sanded).
-- **None of the box's nut pockets took a nut** (drawn 5.7 x 2.8). Now 6.4 x 6.6 x 3.3: loose is fine, it only must not turn. Test
+- **None of the box's nut pockets took a nut** (drawn 5.7 x 2.8). They lay flat there. Standing, width and
+  thickness are in the layer plane, as in the fan clip (+0.3, perfect fit, blue): now 5.9 x 2.8, and 6.3 along the build with 0.6 of
+  that as sag room at the upper (bridged) edge (user). Loose is fine, it only must not turn. Test
   first with `light_power_box_nut_coupon` (~35 min).
 - **The inline fuse is not removable from the red wire**: 85 mm of 12 AWG before it, 130 after (12 -> 18 AWG splice ~3/4 along). It now
   drops into the wire bay from above, cap out through a cutout in the bay lid; only the loose wire end passes the wall. Bay widened to x -12.5.

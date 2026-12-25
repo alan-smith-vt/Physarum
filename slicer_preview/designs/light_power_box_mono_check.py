@@ -28,9 +28,9 @@ if __name__ == '__main__':
         bad = [tuple(a.round(0)) for a in q if hits([a])]
         print(f'{n}: route {L:.0f} mm' + (f', real {real}' if real else ''), '| touches the box at', len(bad), 'of', len(q), 'points', bad[:4])
     # nuts: 5.3 x 5.3 x 2.2 must fit anywhere in its pocket with 0.35 growth per face, and not turn
-    print(f'nut pockets {M.NW} x {M.NY} x {M.NT}: with 0.4 mm growth per face {M.NW - .8:.1f} x {M.NY - .8:.1f} x {M.NT - .8:.1f} for a 5.3 x 5.3 x 2.2 nut; turning needs {5.3 * 2 ** .5:.1f}')
-    d = M.NW / 2; tops = [(c, P.ZD - 1.6) for c in P.FR_BOSS] + [(c, P.ZW - 2.2) for c in P.COV_HOLES] + [(c, P.ZB - 2.0) for c in P.BAY_HOLES]
-    print('nut seats blocked:', [i for i, (c, z) in enumerate(tops) if hits(box_pts(c[0] - 3, c[0] + 3, c[1] - 3, c[1] + 3, z - 3.0, z - .1, 800))])
+    print(f'nut pockets {M.NW:.1f} x {M.NLO + M.NHI:.1f} x {M.NT:.1f}: with 0.25 mm growth per face and 0.5 sag {M.NW - .5:.1f} x {M.NLO + M.NHI - .75:.1f} x {M.NT - .5:.1f} for a 5.3 x 5.3 x 2.2 nut; turning needs {5.3 * 2 ** .5:.1f}')
+    tops = [(c, P.ZD - 1.6) for c in P.FR_BOSS] + [(c, P.ZW - 2.2) for c in P.COV_HOLES] + [(c, P.ZB - 2.0) for c in P.BAY_HOLES]
+    print('nut seats blocked:', [i for i, (c, z) in enumerate(tops) if hits(box_pts(c[0] - 2.9, c[0] + 2.9, c[1] - 2.8, c[1] + 3.4, z - 2.7, z - .1, 800))])
     h = .25; y = np.arange(M.Y0 + .1, M.Y1, h); z = np.arange(M.Z0 + .1, M.ZW, h); worst = []
     for x in np.arange(-1, 139, 1.0):                                # bending about y (box and adapter side folding toward each other)
         s = np.stack([np.broadcast_to(M.mono(np.array([[x]]), float(b), z[:, None]), (z.size, 1))[:, 0] for b in y]); a = s.sum(0)

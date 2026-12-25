@@ -17,8 +17,9 @@ from designs.light_power_box import (W, X0, X1, Y0, YP, YB, YI, Y1, ZF, ZW, ZB, 
 
 EXPOSURE_S, BOTTOM_EXPOSURE_S = P.EXPOSURE_S, P.BOTTOM_EXPOSURE_S
 XL, Z0, XB = -W, 2.0, P.BAY_X                             # left edge; underside of the floor; left edge of the wire bay
-NW, NT, NY = 6.4, 3.3, 6.6                   # nut pocket: width in the plate plane, thickness (in plane here), size along the build. Nut 5.3 x 2.2: loose on
-                                             # purpose, it only must not turn (user; 5.7 x 2.8 in the flat box took none)
+NW, NT = 5.3 + 0.6, 2.2 + 0.6                   # nut pocket, both in the layer plane here: +0.3 fitted perfectly in fan_clip (same direction, blue 2.3 s); smoky 2.8 s
+NLO, NHI = 2.65 + 0.2, 2.65 + 0.8            # along the build, from the hole's centre: the lower edge is true, the upper one is a bridge that may
+                                             # sag, so it gets 0.6 more (user)
 GAP_D = 0.6                                  # round the driver and bracket (was 0.4)
 HY = 0.2                                     # horizontal holes: that much taller along the build
 RAMP = 6.0
@@ -158,7 +159,7 @@ def mono(x, y, z):
         if c is FR_BOSS[1] and y > CAR_Y0 + CAR_T + LIP + 0.1:                         # room for the buck's lower wires
             s = s & ~((x > CAR_X1 + 1.3) & (x < X1 - W) & (z > ZF) & (z < ZF + 8.5) & (y < c[1] + 4.6))
         s = s & ~(hole(x, y, *c, M3) & (z > ZD - 9) & (z < ZD))
-        if abs(y - c[1]) <= NY / 2:
+        if -NLO <= y - c[1] <= NHI:
             s = s & ~R(x, z, c[0] - 9, c[0] + NW / 2, ZD - 1.6 - NT, ZD - 1.6)
     if DY - 12.7 <= y <= DY - GAP_D:                                                     # driver rail, pot end
         s = s | R(x, z, CX - 15, CX + 15, ZF - 0.01, ZF + min(10.0, y - (DY - 12.7)))
@@ -180,7 +181,7 @@ def mono(x, y, z):
         if r > 0:
             s = s | (R(x, z, min(bx, bx + sx * r), max(bx, bx + sx * r), ZW - 11, ZW))
         s = s & ~(hole(x, y, *c, M3) & (z > ZW - 10) & (z <= ZW))
-        if min(c[1] - sy * NY / 2, c[1] + sy * 20) <= y <= max(c[1] - sy * NY / 2, c[1] + sy * 20):
+        if (c[1] - NLO <= y <= c[1] + 20) if sy > 0 else (c[1] - 20 <= y <= c[1] + NHI):
             s = s & ~R(x, z, c[0] - NW / 2, c[0] + NW / 2, ZW - 2.2 - NT, ZW - 2.2)
     a, b = BAY_HOLES
     d = YI - y
@@ -190,7 +191,7 @@ def mono(x, y, z):
     s = s | (R(x, z, b[0] - CB / 2, X0 + 0.01, ZB - 10, ZB) & (y >= bo) & (y <= b[1] + CB / 2))
     for c in (a, b):
         s = s & ~(hole(x, y, *c, M3) & (z > ZB - 9) & (z <= ZB))
-        if abs(y - c[1]) <= NY / 2:
+        if -NLO <= y - c[1] <= NHI:
             s = s & ~(R(x, z, c[0] - NW / 2, c[0] + 20, ZB - 2 - NT, ZB - 2) if c is a else R(x, z, c[0] - 20, c[0] + NW / 2, ZB - 2 - NT, ZB - 2))
     # ── openings ──
     h = 8.4 - max(0.0, y - 138.4)                                                      # wires, bay to box: peak toward +y; the black one passes under the lid's screw post
