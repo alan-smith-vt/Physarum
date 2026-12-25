@@ -16,8 +16,10 @@ from designs.light_power_box import (W, X0, X1, Y0, YP, YB, YI, Y1, ZF, ZW, ZB, 
                                      FR_BOSS, FR_Y0, FR_Y1, FR_T, WEDGE, COV_HOLES, BAY_HOLES, AD_HOLES, AD_SLOT, RED_X, BLK_X, WIRE_Z, CB)
 
 EXPOSURE_S, BOTTOM_EXPOSURE_S = P.EXPOSURE_S, P.BOTTOM_EXPOSURE_S
-XL, Z0 = -W, 2.0                             # left edge; underside of the floor
-NW, NT, NY = 5.7, 2.6, 5.9                   # nut pocket: width in the plate plane, thickness (in plane here), size along the build
+XL, Z0, XB = -W, 2.0, P.BAY_X                             # left edge; underside of the floor; left edge of the wire bay
+NW, NT, NY = 6.4, 3.3, 6.6                   # nut pocket: width in the plate plane, thickness (in plane here), size along the build. Nut 5.3 x 2.2: loose on
+                                             # purpose, it only must not turn (user; 5.7 x 2.8 in the flat box took none)
+GAP_D = 0.6                                  # round the driver and bracket (was 0.4)
 HY = 0.2                                     # horizontal holes: that much taller along the build
 RAMP = 6.0
 GZ, GXR = 1.5, 3.3                          # gyroid phase in the floor slab / outer wall: no print islands (scanned)
@@ -44,6 +46,11 @@ def wall_out(y, z):
 
 def wall_in(y, z):
     return np.minimum(clip(X0 + z - ZS0 + K, X0 + W, STEP + W) + rel(y), STEP + W)
+
+
+def left(y):
+    """Left edge of the floor: flares out 45 deg to the wire bay beside the adapter's rocker end."""
+    return XL - min(max(y - (YB - (ZB - ZF) - (XL - XB)), 0.0), XL - XB)
 
 
 def ramp(y, starts):
@@ -92,8 +99,8 @@ def endfill(x, y, z):
 
 def block(x, y, z):
     """Walls and floor as if solid: support branches must not thread through the gyroid or the openings."""
-    m = R(x, z, XL, X1, Z0, ZF) | R(x, z, X1 - W, X1, Z0, ZW) | ((x >= wall_out(y, z)) & (x <= wall_in(y, z)) & (z >= Z0) & (z <= ZW))
-    m = m | ((x >= XL) & (x <= X0) & (z >= ZF) & (z <= ZB) & (y >= bay_out(z)) & ((y <= bay_out(z) + W * 2 ** 0.5) | (x <= 0)))
+    m = R(x, z, left(y), X1, Z0, ZF) | R(x, z, X1 - W, X1, Z0, ZW) | ((x >= wall_out(y, z)) & (x <= wall_in(y, z)) & (z >= Z0) & (z <= ZW))
+    m = m | ((x >= XB) & (x <= X0) & (z >= ZF) & (z <= ZB) & (y >= bay_out(z)) & ((y <= bay_out(z) + W * 2 ** 0.5) | (x <= XB + W)))
     return m & (y <= Y1)
 
 
@@ -106,8 +113,8 @@ def mono(x, y, z):
     if y < Y0 or y > Y1:
         return no
     # ── floor ──
-    fl = R(x, z, XL, X1, Z0, ZF)
-    keep = (x < XL + 6) | (x > X1 - 7) | (abs(x - X0 - 1) <= 8) | (abs(x - AD_HOLES[0][0]) <= 3) | (abs(x - AD_HOLES[1][0]) <= 3)
+    fl = R(x, z, left(y), X1, Z0, ZF)
+    keep = (x < left(y) + 6) | (x > X1 - 7) | (abs(x - X0 - 1) <= 8) | (abs(x - AD_HOLES[0][0]) <= 3) | (abs(x - AD_HOLES[1][0]) <= 3)
     keep = keep | ((abs(x - 100) <= 2) & (z >= Z0))
     for c in AD_HOLES:
         keep = keep | ((x - c[0]) ** 2 + (y - c[1]) ** 2 <= 81.0)
@@ -125,7 +132,7 @@ def mono(x, y, z):
     else:
         s = s | (ow & ((z <= ZF + 3) | (z >= ZW - 5) | gyr(x + GXR, y, z, ramp(y, [c - h for c, h in RCOLS] + [FR_BOSS[1][1] - 5.5]))))
     f = 3.0 - (9.0 - clip(ZF + 3 - z, 0, 3) ** 2) ** 0.5                                 # 3 mm fillets, floor to walls
-    s = s | ((z > ZF - 0.01) & (z < ZF + 3) & (((x > xi - 0.01) & (x < xi + f) & (y < 129)) | ((x < X1 - W + 0.01) & (x > X1 - W - f) & (y < 100))))
+    s = s | ((z > ZF - 0.01) & (z < ZF + 3) & (((x > xi - 0.01) & (x < xi + f) & (y < 118)) | ((x < X1 - W + 0.01) & (x > X1 - W - f) & (y < 100))))
     # ── end walls ──
     if y <= YP:
         s = s | ((x >= xo) & (x <= X1) & up)
@@ -133,15 +140,15 @@ def mono(x, y, z):
         rim = (x <= xi + 3.5) | (x >= X1 - W - 3.5) | (z <= ZF + 4) | (z >= ZW - 5)
         s = s | ((x >= xo) & (x <= X1) & up & (rim | endfill(x, y, z)))
     # ── wire bay ──
-    bay = (x >= XL) & (x <= X0 + 0.01) & (z >= ZF - 0.01) & (z <= ZB)
+    bay = (x >= XB) & (x <= X0 + 0.01) & (z >= ZF - 0.01) & (z <= ZB)
     bo = bay_out(z)
     slot = (y >= bo) & (y <= bo + W * 2 ** 0.5)
     for wx in (RED_X, BLK_X):
         slot = slot & ~((abs(x - wx) <= 2.7) & (z >= ZF + WIRE_Z - 2.7))
     s = s | (bay & slot)
-    s = s | (bay & (y >= bo) & (x <= 0) & ((z >= ZB - 4) | (z <= ZF + 3) | (y > YI - 9) | gyr(x, y, z, ramp(y, [YI - 9]))))
+    s = s | (bay & (y >= bo) & (x <= XB + W) & ((z >= ZB - 4) | (z <= ZF + 3) | (y > YI - 9) | gyr(x, y, z, ramp(y, [YI - 9]))))
     if y >= YI:
-        s = s | (bay & ((x <= 3) | (x >= X0 - 4) | (z <= ZF + 3) | (z >= ZB - 4) | endfill(x, y, z)))
+        s = s | (bay & ((x <= XB + 5.5) | (x >= X0 - 4) | (z <= ZF + 3) | (z >= ZB - 4) | endfill(x, y, z)))
     # ── things standing on the floor / walls, all with 45 deg undersides toward the plate ──
     for c in FR_BOSS:                                                                  # clamp frame posts, grown out of the outer wall
         lo = c[1] - 4.5
@@ -153,19 +160,19 @@ def mono(x, y, z):
         s = s & ~(hole(x, y, *c, M3) & (z > ZD - 9) & (z < ZD))
         if abs(y - c[1]) <= NY / 2:
             s = s & ~R(x, z, c[0] - 9, c[0] + NW / 2, ZD - 1.6 - NT, ZD - 1.6)
-    if DY - 12.5 <= y <= DY - 0.4:                                                     # driver rail, pot end
-        s = s | R(x, z, CX - 15, CX + 15, ZF - 0.01, ZF + min(10.0, y - (DY - 12.5)))
-    if DY + DR_L + 0.4 <= y <= DY + DR_L + 2.5:                                        # driver stop, other end: a wedge, touches at the floor
-        s = s | R(x, z, CX - 15, CX + 15, ZF - 0.01, ZF + 1.5 + (y - DY - DR_L - 0.4))
+    if DY - 12.7 <= y <= DY - GAP_D:                                                     # driver rail, pot end
+        s = s | R(x, z, CX - 15, CX + 15, ZF - 0.01, ZF + min(10.0, y - (DY - 12.7)))
+    if DY + DR_L + GAP_D <= y <= DY + DR_L + 2.7:                                        # driver stop, other end: a wedge, touches at the floor
+        s = s | R(x, z, CX - 15, CX + 15, ZF - 0.01, ZF + 1.5 + (y - DY - DR_L - GAP_D))
     if abs(y - CY) <= 28:
-        s = s | R(x, z, DX - 2.4, DX - 0.4, ZF - 0.01, ZF + min(4.0, y - CY + 28)) | R(x, z, DX + DR_W + 0.4, DX + DR_W + 2.0, ZF - 0.01, ZF + 1)
-    g0, g1 = CAR_Y0 + LOSS - 0.4, CAR_Y0 + CAR_T + 0.3
+        s = s | R(x, z, DX - 2.4, DX - 0.4, ZF - 0.01, ZF + min(4.0, y - CY + 28)) | R(x, z, DX + DR_W + 0.8, DX + DR_W + 2.4, ZF - 0.01, ZF + 1)
+    g0, g1 = CAR_Y0 + LOSS - 0.4, CAR_Y0 + CAR_T + 0.5
     if CAR_Y0 - 1.9 <= y <= CAR_Y0 + CAR_T + LIP:                                      # bracket posts
         s = s | R(x, z, CAR_X0 - 2.7, CAR_X0 + 2.5, ZF - 0.01, ZF + 14) | R(x, z, CAR_X1 - 2.5, CAR_X1 + 1.6, ZF - 0.01, ZF + 14)
         if g0 <= y <= g1:
-            s = s & ~R(x, z, CAR_X0 - 0.4, CAR_X1 + 0.4, ZF, ZF + 30)
-    if FUY - 9.3 <= y <= FUY - 0.3:                                                    # fuse rib
-        s = s | R(x, z, FUX + 9, FUX + 41, ZF - 0.01, ZF + min(7.0, y - (FUY - 9.3)))
+            s = s & ~R(x, z, CAR_X0 - GAP_D, CAR_X1 + GAP_D, ZF, ZF + 30)
+    if FUY - 5.8 <= y <= FUY - 0.8:                                                    # fuse stop, in the wire bay
+        s = s | R(x, z, FUX + 13, FUX + 25, ZF - 0.01, ZF + (y - (FUY - 5.8)))
     # ── cover bosses ──
     for (bx, by, sx, sy), c in zip(P.COV_BOSS, COV_HOLES):
         d = (y - by) * sy
@@ -179,15 +186,15 @@ def mono(x, y, z):
     d = YI - y
     r = CB if -0.01 <= d <= CB else CB - (d - CB) if CB < d < 2 * CB else 0
     if r > 0:
-        s = s | R(x, z, 0 - 0.01, r, ZF - 0.01, ZB)
-    s = s | (R(x, z, b[0] - CB / 2, X0 + 0.01, ZF - 0.01, ZB) & (y >= bo) & (y <= b[1] + CB / 2))
+        s = s | R(x, z, XB + W - 0.01, XB + W + r, ZF - 0.01, ZB)
+    s = s | (R(x, z, b[0] - CB / 2, X0 + 0.01, ZB - 10, ZB) & (y >= bo) & (y <= b[1] + CB / 2))
     for c in (a, b):
         s = s & ~(hole(x, y, *c, M3) & (z > ZB - 9) & (z <= ZB))
         if abs(y - c[1]) <= NY / 2:
             s = s & ~(R(x, z, c[0] - NW / 2, c[0] + 20, ZB - 2 - NT, ZB - 2) if c is a else R(x, z, c[0] - 20, c[0] + NW / 2, ZB - 2 - NT, ZB - 2))
     # ── openings ──
-    h = 8.4 - max(0.0, y - 138.4)                                                      # 12 AWG, bay to box: peak toward +y
-    if y >= 130 and h > 0:
+    h = 8.4 - max(0.0, y - 138.4)                                                      # wires, bay to box: peak toward +y; the black one passes under the lid's screw post
+    if y >= 121 and h > 0:
         s = s & ~((x > X0 - 1) & (x < X0 + W + 3.5) & (abs(z - (ZF + 8.4)) <= h))
     r = EXIT_D / 2
     d = y - EXIT_Y
@@ -208,4 +215,4 @@ def mono(x, y, z):
     return s
 
 
-BOUNDS = (XL, X1, Y0, Y1, Z0, ZW)
+BOUNDS = (XB, X1, Y0, Y1, Z0, ZW)

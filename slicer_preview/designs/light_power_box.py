@@ -10,6 +10,10 @@ x right (adapter -> electronics), y up the box (pot / battery-release end -> fus
   carrier   buck bracket: screw the buck on at the bench, drop it into the two grooved posts; its ear shares the frame's upper screw
   cover     flat clear plate over the box        bay_cover   flat plate over the wire bay
 
+CURRENT BODY: light_power_box_mono.py (one piece, printed standing). This file still owns the dimensions, green plates and covers.
+The flat tray / box below are history: last consistent at commit e98daff (box printed 2026-12-24: nut pockets too tight, fuse could
+not reach); since then the fuse sits in the wire bay and the box is 1 mm wider.
+
 Print plates: light_power_box_small (frame + carrier), light_power_box_plate_box / _tray / _covers.
 Sources: user measurements 2026-12-24; Mean Well LDH-65 drawing (wires); photos (+-2: battery, rocker, buck, pot nub).
 Hardware: M3 square nuts (5.3) in captive pockets, M3x6 (joint 4, cutoff 4,
@@ -44,7 +48,8 @@ RED_X, BLK_X, WIRE_Z = 11.0, 45.6, 6.0       # 12 AWG exits at the adapter's roc
 
 # ── shell ──
 W, FL = 2.5, 4.0                             # FL: tray floor under the flange (4: a 2.4 deep nut pocket + 1.6 web)
-X0, X1 = AD_W + 0.5, 139.5                   # box outside, below the slope
+X0, X1 = AD_W + 0.5, 140.5                   # box outside, below the slope (X1 was 139.5: the printed clamp frame was too tight, user)
+X1_V4 = 139.5                                # what the printed green plates (v4) were made for: their shape must not move
 TAB = 10.0                                   # both parts run this far past the adapter's pot end (lower joint screws)
 YP = -TAB                                    # inside of the box's pot wall; tray and box ends are flush (user)
 Y0, YB = YP - W, AD_L + 30.0                 # pot-end edge of both parts; wire-bay wall (30 finger slot)
@@ -75,7 +80,7 @@ DR_WIRES = [(DX + a, DY + b) for a, b in ((45.86, 7.6), (21.56, 7.6), (14.11, 7.
                                           (12.66, DR_L - 6.0), (6.76, DR_L - 6.0))]     # red blk wht blu | out + -
 LIP = 1.5                                    # groove lip above the bracket's face: solder under the buck leaves 2.0 (user; was 2.4)
 LOSS = 0.45                                  # green plates v4 measure 2.5-2.6 for 3.0 (user): 0.3 trimmed + ~0.15 of their own
-WEDGE = 0.4                                  # pad on the slope that takes up the frame's lower seat (gap 0.7 -> 0.3)
+WEDGE = 0.0                                  # pad on the slope that takes up the frame's lower seat (gap 0.7 -> 0.3)
 FR_T, FR_SO = 3.0, 3.0                       # frame plate, cutoff standoff
 CC, CCY = CX + 3.0, CY + 0.8                 # cutoff centre
 CO_HOLES = [(CC + a * 17.5, CCY + b * 25.0) for a in (-1, 1) for b in (-1, 1)]
@@ -83,19 +88,21 @@ FR_BOSS = [(132.0, DY - 6.0), (132.0, DY + DR_L + 7.0)]
 
 CAR_X0, CAR_X1, CAR_Y0, CAR_T = 78.0, 126.0, DY + DR_L + 3.0, 3.0
 CAR_Z1 = ZD + 3.0 + 3.0                      # its ear lies on the frame (3) and is 3 thick
-EAR_X1, EAR_Y1 = X1 - W - 0.4, FR_BOSS[1][1] + 4.5     # ear over the upper frame post: one M3x10 through both
+EAR_X1, EAR_Y1 = X1_V4 - W - 0.4, FR_BOSS[1][1] + 4.5     # ear over the upper frame post: one M3x10 through both
 BKX, BKZ = (CAR_X0 + CAR_X1) / 2, ZF + 2.5 + BK_W / 2
 BK_HOLES = [(BKX + 15.0, BKZ + 8.25), (BKX - 15.0, BKZ - 8.25)]      # confirmed on green plate v1
 BK_RESTS = [(BKX - 15.0, BKZ + 8.25), (BKX + 15.0, BKZ - 8.25)]      # no holes there: plain supports (user)
 BLOB_X, BLOB_H = 17.2, 1.3                   # solder blobs under the corner pads, from here out: keep 1.3 clear of them
-FUX, FUY = STEP + W + 2.0, YI - 1.0 - FU_T
+FUX, FUY = 12.0, YI - 1.0 - FU_T             # in the wire bay (user: only 85 of 12 AWG before the fuse, and it is not removable):
+                                             # body FUX+8 .. +42 on edge against the end wall, dropped in from above, cap out through the lid
+BAY_X = -12.5                                # the bay runs out to the battery's left edge: room for the red wire's bend
 POT_X, POT_Z = CX + 15.0, ZF + 19.5
 EXIT_Y, EXIT_Z, EXIT_D = 125.0, ZF + 34.0, 9.0 + COMP
 COV_BOSS = [(STEP + W, YP, 1, 1), (X1 - W, YP, -1, 1), (STEP + W, YI, 1, -1), (X1 - W, YI, -1, -1)]
 CB = 9.0
 COV_HOLES = [(x + sx * CB / 2, y + sy * CB / 2) for x, y, sx, sy in COV_BOSS]
 ZB = ZF + 19.5                                    # wire-bay wall top
-BAY_BOSS = [(0.0, YI, 1, -1), (X0 - 0.7, YB + W, -1, 1)]
+BAY_BOSS = [(BAY_X + W, YI, 1, -1), (X0 - 0.7, YB + W, -1, 1)]
 BAY_HOLES = [(x + sx * CB / 2, y + sy * CB / 2) for x, y, sx, sy in BAY_BOSS]
 
 
@@ -383,7 +390,7 @@ def box(x, y, z):
 
 
 FR_Y0, FR_Y1 = CO_HOLES[0][1] - 4.2, CO_HOLES[1][1] + 4.2
-FR_X1 = X1 - W - 0.4
+FR_X1 = X1_V4 - W - 0.4
 FR_X0 = slope_in(ZD) + 0.25
 
 
@@ -440,7 +447,8 @@ def cover(x, y, z):
 
 
 def bay_cover(x, y, z):
-    s = rect(x, y, -W, X0 - 0.7, YB, Y1) & (z > ZB) & (z <= ZB + COVER_T)
+    s = rect(x, y, BAY_X, X0 - 0.7, YB, Y1) & (z > ZB) & (z <= ZB + COVER_T)
+    s &= ~rect(x, y, FUX + 6, FUX + 44, FUY - 1.2, YI)                             # the fuse holder's cap stands out: change fuses without tools
     for c in BAY_HOLES:
         s &= ~circ(x, y, c, M3)
     return s
@@ -450,7 +458,7 @@ PARTS = dict(tray=(tray, (-W, X0, Y0, Y1, 0, ZB)), box=(box, (FLX, X1, Y0, Y1, 0
              frame=(frame, (FR_X0, FR_X1, FR_BOSS[0][1] - 4.5, FR_BOSS[1][1] + 4.5, ZD, ZD + 6 - LOSS)),
              carrier=(carrier, (CAR_X0, EAR_X1, CAR_Y0, EAR_Y1, ZF + 0.2, CAR_Z1)),
              cover=(cover, (STEP, X1, Y0, Y1, ZW, ZW + COVER_T)),
-             bay_cover=(bay_cover, (-W, X0 - 0.7, YB, Y1, ZB, ZB + COVER_T)))
+             bay_cover=(bay_cover, (BAY_X, X0 - 0.7, YB, Y1, ZB, ZB + COVER_T)))
 
 
 def flat_piece(name, x0, z0):

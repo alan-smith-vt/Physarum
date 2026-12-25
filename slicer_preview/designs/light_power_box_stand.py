@@ -25,8 +25,22 @@ def _segs():
 SEGS, PART, BOUNDS = _segs(), M.mono, M.BOUNDS        # for trees_check.py
 
 
+TAB, TAB_Z, TAB_H = 12.0, (22.0, 40.0), 3.0        # pry tab on the plate, out of the cable side: scraper goes under this first (user)
+
+
+def tab(x, h, z):
+    if h > TAB_H:
+        return (x < -1e9) & (z < 0)
+    return (x >= X1 - 1) & (x <= X1 + TAB) & (abs(z - sum(TAB_Z) / 2) <= (TAB_Z[1] - TAB_Z[0]) / 2 - 0.5 * np.maximum(x - X1, 0.0))     # narrower at the tip
+
+
 def box(px, h, pz):
-    e, x, y, z = EF_IN * (EF_H - h) / EF_H, px + X0, h + Y0, pz + Z0
+    x, z = px + X0, pz + Z0
+    return body(x, h, z) | tab(x, h, z)
+
+
+def body(x, h, z):
+    e, y = EF_IN * (EF_H - h) / EF_H, h + Y0
     if e <= 0:
         return M.mono(x, y, z)
     return M.mono(x - e, y, z - e) & M.mono(x + e, y, z - e) & M.mono(x - e, y, z + e) & M.mono(x + e, y, z + e)
@@ -38,7 +52,7 @@ def supports(px, h, pz):
 
 
 CX, CZ = (X0 + X1) / 2, (Z0 + Z1) / 2
-PIECES = [implicit_piece(X1 - X0, Y1 - Y0, Z1 - Z0, box, x0=X0 - CX, z0=Z0 - CZ),
+PIECES = [implicit_piece(X1 - X0 + TAB, Y1 - Y0, Z1 - Z0, box, x0=X0 - CX, z0=Z0 - CZ),
           dict(implicit_piece(X1 - X0 + 2 * PAD, Y1 - Y0, Z1 - Z0 + 2 * PAD, supports, x0=X0 - PAD - CX, z0=Z0 - PAD - CZ), support=True)]     # support: the studio can hide it
 
 

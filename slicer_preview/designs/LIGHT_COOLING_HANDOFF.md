@@ -79,7 +79,18 @@ across DIM+/DIM- at the head (never in series with the LED: OVP latch + hot-plug
   contacts). Adapter leads were spliced to 18 AWG, not 16.
 - To do: run a pack down to the cutoff (watch for on/off cycling), repeated fan starts at 9.5 V, thermal switch (due 2026-12-24), full-power run at 9.5 V fan.
 
-**Power box (2026-12-24, `designs/light_power_box*.py`; viewer /powerasm, /powerbox, /powertray, /powercovers, /greenplates):**
+**Power box, CURRENT (2026-12-25): one piece, printed standing, `designs/light_power_box_mono.py` + `light_power_box_stand.py`.** The tray
+print was cancelled at layer 51 and the flat two-part box dropped (user). What the flat box taught (user), and the change in the one-piece:
+- Driver measures 22.3 (model 22.5: fine). Clamp frame too tight sideways and riding high: gaps were 0.31 (slope) / 0.42; now 0.7 / 1.4
+  (box 1 mm wider, X1 140.5). The printed green plates v4 stay as they are (small one: two corners sanded).
+- **None of the box's nut pockets took a nut** (drawn 5.7 x 2.8). Now 6.4 x 6.6 x 3.3: loose is fine, it only must not turn. Test
+  first with `light_power_box_nut_coupon` (~35 min).
+- **The inline fuse is not removable from the red wire**: 85 mm of 12 AWG before it, 130 after (12 -> 18 AWG splice ~3/4 along). It now
+  drops into the wire bay from above, cap out through a cutout in the bay lid; only the loose wire end passes the wall. Bay widened to x -12.5.
+- Pot fits; all wires fit in the box. Pry tab (12 x 18 x 3) on the plate, cable side.
+- Checks: `python -m designs.light_power_box_mono_check`, `python trees_check.py light_power_box_stand`.
+
+**Earlier, flat version (2026-12-24, `designs/light_power_box*.py`; viewer /powerasm, /powerbox, /powertray, /powercovers, /greenplates):**
 tray (DeWalt adapter, rocker finger slot, wire bay) + box (driver, cutoff, buck, fuse, pot) + clamp frame + buck bracket +
 2 clear covers, all printed flat. Joint: the box's 7 mm ribs cross its edge, the tray's five middle
 fingers are full depth with a short tapered tip under the box's skin (tray slides in sideways, before the adapter). Solid load paths,

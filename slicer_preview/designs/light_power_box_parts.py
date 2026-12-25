@@ -102,9 +102,9 @@ def build():
     # ── 12 AWG and the cable to the light ──
     g = 'Main wires'
     w = zf + P.WIRE_Z
-    add('w_red', g, '12 AWG red to fuse', '#d62728', tube([(P.RED_X, ya, w), (P.RED_X, 118, w), (P.RED_X + 3, 134, w), (P.RED_X + 14, 143, w), (45, 143, w), (72, 142, w), (fx, fy, zf + 9)], 2.2))
-    add('w_red2', g, 'red, fuse to cutoff IN', '#d62728', tube([(fx + 49, fy, zf + 9), (133, 130, zf + 12), (133.5, 118, 41), (133, 100, 43), (cx + 21, cy + 20.5, t + 4)], 1.9))
-    add('w_blk', g, '12 AWG black to cutoff IN', '#111111', tube([(P.BLK_X, ya, w), (P.BLK_X, 119, w), (P.BLK_X + 4, 131, w), (62, 134, w), (73, 133, w), (82, 127.6, w + 8), (100, 126, 38), (122, 118, 42), (131, 102, 44), (cx + 21, cy + 15.5, t + 4)], 2.0))
+    add('w_red', g, '12 AWG red to fuse', '#d62728', tube([(P.RED_X, ya, w), (P.RED_X, 104, w), (P.RED_X, 113, w), (P.RED_X - 4, 122, w + 1), (P.RED_X - 13, 131, w + 2), (P.RED_X - 8, 138.5, w + 3), (fx + 2, fy, zf + 9)], 2.2))
+    add('w_red2', g, 'red, fuse to cutoff IN', '#d62728', tube([(fx + 48, fy, zf + 9), (72, fy, zf + 10), (84, 133, 33), (104, 126, 41), (126, 112, 44), (131, 95, 44), (cx + 21, cy + 20.5, t + 4)], 1.9))
+    add('w_blk', g, '12 AWG black to cutoff IN', '#111111', tube([(P.BLK_X, ya, w), (P.BLK_X, 116, w), (P.BLK_X + 4, 123.5, w - 1.5), (57, 126.3, w - 1.5), (70, 127, w), (82, 127.6, w + 8), (100, 126, 38), (122, 118, 42), (131, 102, 44), (cx + 21, cy + 15.5, t + 4)], 2.0))
     add('w_light', g, 'cable to the light', '#444444', tube([(128, P.EXIT_Y - 1, P.EXIT_Z), (P.X1, P.EXIT_Y, P.EXIT_Z), (P.X1 + 9, P.EXIT_Y + 3, P.EXIT_Z), (P.X1 + 14, P.EXIT_Y + 18, P.EXIT_Z), (P.X1 + 14, P.EXIT_Y + 40, P.EXIT_Z)], 3.8), op=.7)
     # ── screws and nuts at their real lengths ──
     g = 'Screws + nuts'
