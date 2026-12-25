@@ -39,7 +39,7 @@ def supports(px, h, pz):
 
 CX, CZ = (X0 + X1) / 2, (Z0 + Z1) / 2
 PIECES = [implicit_piece(X1 - X0, Y1 - Y0, Z1 - Z0, box, x0=X0 - CX, z0=Z0 - CZ),
-          implicit_piece(X1 - X0 + 2 * PAD, Y1 - Y0, Z1 - Z0 + 2 * PAD, supports, x0=X0 - PAD - CX, z0=Z0 - PAD - CZ)]
+          dict(implicit_piece(X1 - X0 + 2 * PAD, Y1 - Y0, Z1 - Z0 + 2 * PAD, supports, x0=X0 - PAD - CX, z0=Z0 - PAD - CZ), support=True)]     # support: the studio can hide it
 
 
 def __getattr__(name):                       # viewer only
@@ -47,8 +47,7 @@ def __getattr__(name):                       # viewer only
         raise AttributeError(name)
     from designs import light_power_box_parts as Q
     Q.DIR.mkdir(parents=True, exist_ok=True)
-    trees_ = np.concatenate([Q.cyl(a[:3], a[3:6], a[6], 10, a[7]) for a in SEGS if np.linalg.norm(a[:3] - a[3:6]) > 1e-4])
-    p = {'supports': ('Tree supports', 'branches', '#ff6a13', 1.0, trees_), **Q.build(), **Q.printed(('frame', 'carrier', 'cover', 'bay_cover'))}
+    p = {**Q.build(), **Q.printed(('frame', 'carrier', 'cover', 'bay_cover'))}
     p.pop('hw_joint')
     out = []
     for n, (group, label, color, op, t) in p.items():

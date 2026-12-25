@@ -78,6 +78,8 @@ def add_supports(pieces):
         lambda layer: make_global_slice(pieces, bounds, layer),
         bounds[3], bounds[4], bounds[5], *bounds[:3])
     if support_pieces:
+        for p in support_pieces:
+            p['support'] = True               # the studio can hide these
         pieces.extend(support_pieces)
         bounds = compute_bounds(pieces)
         print(f"  Added {len(support_pieces)} support piece(s), "

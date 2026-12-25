@@ -37,6 +37,7 @@
   #parts details[open] summary i { transform: rotate(45deg) scale(.7); }
   #parts details div { padding-left: 17px; }
   #parts label { display: flex; align-items: center; gap: 8px; cursor: pointer; flex: 1; padding: 1px 0; }
+  #parts .own { padding: 3px 0 3px 17px; }
   #parts input { appearance: none; width: 13px; height: 13px; border: 1.5px solid var(--c, var(--soft)); border-radius: 3px; flex: none; cursor: pointer; }
   #parts input:checked { background: var(--c, var(--soft)); }
   #parts input:not(:checked) + span { color: var(--soft); }
@@ -209,11 +210,11 @@ const fbox = new THREE.Mesh(new THREE.BufferGeometry(), fmat), fedge = new THREE
 fbox.visible = fedge.visible = false; fbox.frustumCulled = false; fbox.renderOrder = 1; fedge.renderOrder = 3; orb.renderOrder = 8; scene.add(fbox, fedge, orb);
 let F = null, busy = false, again = false;
 function unfocus() { F = null; fbox.visible = fedge.visible = fcap.visible = false; mat.uniforms.f0.value.setScalar(1e6); mat.uniforms.f1.value.setScalar(1e6); fbox.geometry.dispose(); fbox.geometry = new THREE.BufferGeometry(); draw(); }
-async function focus() {      // pressed while working: does the newest spot next
-  if (!S) return; if (busy) { again = true; return; } busy = true; const c = ctl.target, m = S, half = clamp(camera.position.distanceTo(c) * .09, 1.5, 4); say('Working out the real voxels round the red dot');
+async function focus(at) {      // pressed while working: does the newest spot next
+  if (!S) return; if (busy) { again = true; return; } busy = true; const c = at ? at.c : ctl.target.clone(), m = S, half = at ? at.half : clamp(camera.position.distanceTo(c) * .09, 1.5, 4); say('Working out the real voxels round the red dot');
   try {
-    const r = await fetch(`/api/focus/${m.id}?x=${c.x}&y=${c.y}&z=${c.z}&half=${half}`); if (!r.ok) { say((await r.json().catch(() => ({}))).error || 'Could not work out this spot'); setTimeout(() => say(''), 6000); return; }
-    const b = new Uint8Array(await r.arrayBuffer()), e = b.indexOf(10), h = JSON.parse(new TextDecoder().decode(b.subarray(0, e))); if (S !== m) return; if (!b.subarray(e + 1).some((q) => q)) { say('Nothing solid round the red dot. Ctrl+click on the part to move it there'); setTimeout(() => say(''), 5000); return; } unfocus(); F = h;
+    const r = await fetch(`/api/focus/${m.id}?x=${c.x}&y=${c.y}&z=${c.z}&half=${half}&supports=${m.hidden ? 0 : 1}`); if (!r.ok) { say((await r.json().catch(() => ({}))).error || 'Could not work out this spot'); setTimeout(() => say(''), 6000); return; }
+    const b = new Uint8Array(await r.arrayBuffer()), e = b.indexOf(10), h = JSON.parse(new TextDecoder().decode(b.subarray(0, e))); if (S !== m) return; if (!b.subarray(e + 1).some((q) => q)) { say('Nothing solid round the red dot. Ctrl+click on the part to move it there'); setTimeout(() => say(''), 5000); if (at) unfocus(); return; } unfocus(); F = h; F.c = c; F.half = half;
     const [w, d, n] = h.dims; F.a = new V3(...h.origin); F.b = F.a.clone().add(new V3(w * h.step[0], n * h.step[1], d * h.step[2])); F.solid = b.subarray(e + 1); mat.uniforms.f0.value.copy(F.a); mat.uniforms.f1.value.copy(F.b); fcut(); say('');
   } finally { busy = false; bar(); draw(); if (again) { again = false; focus(); } }
 }
@@ -248,12 +249,18 @@ async function open(kind, name, keep) {
     say(`Loading ${nice(name)}`);
     m.data = new Uint8Array(await (await fetch(`/api/volume/${id}?v=${m.v || 0}`)).arrayBuffer()); m.id = id; m.kind = kind; m.name = name;
     if (m.data.length !== m.dims[0] * m.dims[1] * m.dims[2]) return say(`${nice(name)} did not load completely. Open it again.`);
-    prepare(m); if (cache.size > 3) { const k = cache.keys().next().value; const c = cache.get(k); c.tex.dispose(); c.skip.dispose(); cache.delete(k); }
+    prepare(m); if (cache.size > 3) { const k = cache.keys().next().value; const c = cache.get(k); for (const q of [c, c.full, c.bare]) if (q) { q.tex.dispose(); q.skip.dispose(); } cache.delete(k); }
     cache.set(id, m);
   }
   say(''); show(cache.get(id), keep); history.replaceState(null, '', `/studio/${id}`);
 }
 function tex3(d, x, y, z, f) { const t = new THREE.DataTexture3D(d, x, y, z); t.format = THREE.RedFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = f; t.unpackAlignment = 1; t.needsUpdate = true; return t; }
+async function supports(m, on) {      // the print itself with or without its supports: swaps the voxels, not an overlay
+  m.full ||= { data: m.data, tex: m.tex, skip: m.skip };
+  if (!on && !m.bare) { say('Taking the supports off'); const q = { ...m, data: new Uint8Array(await (await fetch(`/api/volume/${m.id}?supports=0&v=${m.v || 0}`)).arrayBuffer()) }; say(''); if (q.data.length !== m.data.length) { say('That did not load completely. Try again.'); return false; } prepare(q); m.bare = { data: q.data, tex: q.tex, skip: q.skip }; }
+  m.hidden = !on; Object.assign(m, on ? m.full : m.bare); if (S !== m) return true;
+  mat.uniforms.vol.value = m.tex; mat.uniforms.skip.value = m.skip; setLayer(layer, follow); if (F) focus({ c: F.c, half: F.half }); return true;
+}
 function prepare(m) {
   const [w, h, n] = m.dims, B = 8, a = Math.ceil(w / B), b = Math.ceil(h / B), c = Math.ceil(n / B), k = new Uint8Array(a * b * c), d = m.data;
   for (let y = 0, i = 0; y < n; y++) for (let z = 0; z < h; z++) for (let x = 0; x < w; x++, i++) if (d[i] > 40) {      // blocks touched, with a one-voxel margin
@@ -307,6 +314,7 @@ function allParts() {      // O: hide every overlay, then bring the same ones ba
 }
 function loadParts(m) {
   comps.clear(); parts = []; shown = []; const box = $('parts'), groups = {}; box.replaceChildren(); const off = JSON.parse(localStorage.studioOff || '{}');
+  if (m.supports) { const l = document.createElement('label'); l.className = 'own'; l.innerHTML = '<input type="checkbox"><span>Supports</span>'; l.title = 'Show or hide the supports in the print itself'; const c = l.firstChild; c.checked = !m.hidden; c.onchange = async () => { c.disabled = true; if (!await supports(m, c.checked)) c.checked = !m.hidden; c.disabled = false; }; box.append(l); }
   for (const ov of m.overlays || []) {
     const g = groups[ov.group || 'Reference parts'] ||= (() => { const d = document.createElement('details'); d.innerHTML = `<summary><i></i><label><input type="checkbox"><span>${ov.group || 'Reference parts'}</span></label></summary><div></div>`; box.append(d);
       const o = { d, items: [], c: d.querySelector('input') }; o.c.onclick = (e) => { e.stopPropagation(); const v = o.c.checked; o.items.forEach((i) => i.set(v)); o.c.checked = v; }; return o; })();

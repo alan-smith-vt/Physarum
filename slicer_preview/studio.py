@@ -36,14 +36,14 @@ def layer_stats(cur, prev, dx, dz):
     return a, float(new.sum()) * dx * dz, spots
 
 
-def pack(vol, origin, step, layers, extra):
-    """Crop, gzip and describe a (y, z, x) uint8 volume."""
+def pack(vol, origin, step, layers, extra, bare=None):
+    """Crop, gzip and describe a (y, z, x) uint8 volume; bare = the same without supports, cropped alike."""
     ys, zs, xs = (np.nonzero(vol.any(axis=a))[0] for a in ((1, 2), (0, 2), (0, 1)))
     lo = [max(int(q[0]) - 1, 0) for q in (xs, zs)]; hi = [int(q[-1]) + 2 for q in (xs, zs)]
-    v = vol[:, lo[1]:hi[1], lo[0]:hi[0]]; v = np.pad(v, ((0, 1), (0, 1), (0, 1)))
+    crop = lambda q: np.pad(q[:, lo[1]:hi[1], lo[0]:hi[0]], ((0, 1), (0, 1), (0, 1))); v = crop(vol)
     meta = dict(dims=[v.shape[2], v.shape[1], v.shape[0]], step=step, origin=[origin[0] + lo[0] * step[0], origin[1], origin[2] + lo[1] * step[2]],
                 limit=LIMIT, plate=[W * PX, H * PZ], **layers, **extra)
-    return gzip.compress(v.tobytes(), 3), meta
+    return (gzip.compress(v.tobytes(), 3), meta) if bare is None else (gzip.compress(v.tobytes(), 3), meta, gzip.compress(crop(bare).tobytes(), 3))
 
 
 def summary(m):
@@ -104,15 +104,19 @@ def write_volume(pieces, bounds, folder, name):
     import printer
     ox, oy, oz, w, h, n = bounds; dx, dy, dz = printer.PX_MM, printer.LY_MM, printer.PZ_MM
     pool = 2 if w * h * n > 60e6 else 1
-    vol = np.zeros((-(-n // pool), h, w), np.uint16); area, uns, isl, prev = [], [], [], None
+    part = [p for p in pieces if not p.get('support')]; two = 0 < len(part) < len(pieces)
+    vol = np.zeros((-(-n // pool), h, w), np.uint16); bare = np.zeros_like(vol) if two else None; area, uns, isl, prev = [], [], [], None
     for k in range(n):
         s = make_global_slice(pieces, bounds, k) > 0; vol[k // pool] += s
+        if two: bare[k // pool] += make_global_slice(part, bounds, k) > 0
         a, u, sp = layer_stats(s, prev, dx, dz); area.append(round(a, 1)); uns.append(round(u, 1)); prev = s
         isl += [[k, round(x * dx + ox, 1), round(z * dz + oz, 1)] for x, z in sp]
     from scipy.ndimage import gaussian_filter
-    soft = gaussian_filter((vol * (255 // pool)).astype(np.float32), 0.65).clip(0, 255).astype(np.uint8)      # the preview is hard-edged: smooths its steps
-    gz, m = pack(soft, [ox, oy, oz], [dx, dy * pool, dz],
-                 dict(area=area, unsupported=uns, islands=isl[:400], layer_mm=dy), dict(kind='design', name=name))
+    smooth = lambda v: gaussian_filter((v * (255 // pool)).astype(np.float32), 0.65).clip(0, 255).astype(np.uint8)      # the preview is hard-edged: smooths its steps
+    gz, m, *rest = pack(smooth(vol), [ox, oy, oz], [dx, dy * pool, dz],
+                 dict(area=area, unsupported=uns, islands=isl[:400], layer_mm=dy), dict(kind='design', name=name, supports=two), smooth(bare) if two else None)
+    (Path(folder) / 'bare.gz').unlink(missing_ok=True)
+    if two: (Path(folder) / 'bare.gz').write_bytes(rest[0])
     (Path(folder) / 'volume.gz').write_bytes(gz); (Path(folder) / 'volume.json').write_text(json.dumps(summary(m)))
 
 
@@ -177,7 +181,7 @@ def open_(kind, name):
 
 @bp.route('/api/volume/<kind>/<name>')
 def volume(kind, name):
-    f = _design(name) / 'volume.gz' if kind == 'design' else CACHE / f'{_goo(name)[1]}.gz'
+    f = _design(name) / ('bare.gz' if request.args.get('supports') == '0' else 'volume.gz') if kind == 'design' else CACHE / f'{_goo(name)[1]}.gz'
     return Response(f.read_bytes(), headers={'Content-Encoding': 'gzip', 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-cache'})
 
 
@@ -214,7 +218,7 @@ def focus(kind, name):
     x, y, z = (float(request.args[q]) for q in 'xyz'); half = min(float(request.args.get('half', 3)), 4.0)
     if kind == 'design':
         d = _design(name); f = Path(tempfile.gettempdir()) / f'studio_focus_{os.getpid()}.npz'
-        r = subprocess.run([sys.executable, 'studio_focus.py', d.name, *map(str, (x, y, z, half)), str(f)], cwd=HERE, capture_output=True, text=True, encoding='utf-8', errors='replace')
+        r = subprocess.run([sys.executable, 'studio_focus.py', d.name, *map(str, (x, y, z, half)), str(f), *(['nosupports'] if request.args.get('supports') == '0' else [])], cwd=HERE, capture_output=True, text=True, encoding='utf-8', errors='replace')
         if r.returncode: return jsonify(error=(r.stderr.strip().splitlines() or ['failed'])[-1][:240]), 500
         with np.load(f) as q: v, o = q['v'], q['o'].tolist()
     else:

@@ -1,5 +1,5 @@
 """True print voxels (14 x 19 x 50 um) of a DESIGN in a small box, straight from its solid functions: what to_goo.py would make there.
-    python studio_focus.py <design> x y z half out.npy        (mm, in the viewer's frame; run by studio.py)"""
+    python studio_focus.py <design> x y z half out.npz [nosupports]        (mm, in the viewer's frame; run by studio.py)"""
 import sys
 import numpy as np
 from compose import load_design
@@ -10,7 +10,7 @@ def grid(c, half, p):
 
 if __name__ == '__main__':
     name, x, y, z, half, out = sys.argv[1], *map(float, sys.argv[2:6]), sys.argv[6]
-    P = load_design(name).PIECES; bad = [p for p in P if 'solid_fn' not in p]
+    P = [p for p in load_design(name).PIECES if not (sys.argv[7:] and p.get('support'))]; bad = [p for p in P if 'solid_fn' not in p]
     if bad: sys.exit(f'{len(bad)} piece(s) of {name} have no formula to evaluate at print resolution; make the .goo and focus on that')
     (i0, n), (k0, m), (j0, l) = grid(x, half, PX), grid(z, half, PZ), grid(y, half, LY)
     if j0 < 0: l += j0; j0 = 0
