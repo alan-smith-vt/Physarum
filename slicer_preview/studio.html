@@ -45,6 +45,7 @@
   #tools button { padding: 6px 12px; border-radius: 5px; color: var(--soft); white-space: nowrap; }
   #tools button:hover { color: var(--ink); background: #ffffff10; }
   #tools button[aria-pressed=true] { color: #14181a; background: var(--ink); }
+  #tools button:disabled { opacity: .4; pointer-events: none; }
   #tools hr { border: 0; width: 1px; background: var(--line); margin: 4px 5px; }
   #cuts { position: fixed; left: 50%; bottom: 66px; transform: translateX(-50%); background: var(--solid); border-radius: 8px; padding: 10px 14px; display: none; gap: 6px 14px; grid-template-columns: auto 190px 190px; align-items: center; }
   #cuts.on { display: grid; }
@@ -206,15 +207,15 @@ function voxelMesh(h, j1, over) {      // one quad per exposed voxel side, merge
 }
 const fbox = new THREE.Mesh(new THREE.BufferGeometry(), fmat), fedge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: 0xff4d4d, transparent: true })), orb = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, depthTest: false }));
 fbox.visible = fedge.visible = false; fbox.frustumCulled = false; fbox.renderOrder = 1; fedge.renderOrder = 3; orb.renderOrder = 8; scene.add(fbox, fedge, orb);
-let F = null, busy = false;
+let F = null, busy = false, again = false;
 function unfocus() { F = null; fbox.visible = fedge.visible = fcap.visible = false; mat.uniforms.f0.value.setScalar(1e6); mat.uniforms.f1.value.setScalar(1e6); fbox.geometry.dispose(); fbox.geometry = new THREE.BufferGeometry(); draw(); }
-async function focus() {
-  if (!S || busy) return; busy = true; const c = ctl.target, m = S, half = clamp(camera.position.distanceTo(c) * .09, 1.5, 4); say('Working out the real voxels round the red dot');
+async function focus() {      // pressed while working: does the newest spot next
+  if (!S) return; if (busy) { again = true; return; } busy = true; const c = ctl.target, m = S, half = clamp(camera.position.distanceTo(c) * .09, 1.5, 4); say('Working out the real voxels round the red dot');
   try {
     const r = await fetch(`/api/focus/${m.id}?x=${c.x}&y=${c.y}&z=${c.z}&half=${half}`); if (!r.ok) { say((await r.json().catch(() => ({}))).error || 'Could not work out this spot'); setTimeout(() => say(''), 6000); return; }
     const b = new Uint8Array(await r.arrayBuffer()), e = b.indexOf(10), h = JSON.parse(new TextDecoder().decode(b.subarray(0, e))); if (S !== m) return; if (!b.subarray(e + 1).some((q) => q)) { say('Nothing solid round the red dot. Ctrl+click on the part to move it there'); setTimeout(() => say(''), 5000); return; } unfocus(); F = h;
     const [w, d, n] = h.dims; F.a = new V3(...h.origin); F.b = F.a.clone().add(new V3(w * h.step[0], n * h.step[1], d * h.step[2])); F.solid = b.subarray(e + 1); mat.uniforms.f0.value.copy(F.a); mat.uniforms.f1.value.copy(F.b); fcut(); say('');
-  } finally { busy = false; bar(); draw(); }
+  } finally { busy = false; bar(); draw(); if (again) { again = false; focus(); } }
 }
 const fclip = new THREE.Plane(new V3(0, -1, 0), 1e4); fmat.clippingPlanes = [fclip];
 const fcap = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xa58bff, side: THREE.DoubleSide })); fcap.visible = false; fcap.frustumCulled = false; fcap.renderOrder = 1; scene.add(fcap);
@@ -378,10 +379,10 @@ function label() {
 /* ── tools ── */
 const tools = [['Plain', '1', () => setMode(0), () => mode === 0], ['Overhangs', '2', () => setMode(1), () => mode === 1], ['Layer area', '3', () => setMode(2), () => mode === 2], null,
   ['See through', 'G', () => { mat.uniforms.ghost.value ^= 1; draw(); }, () => mat.uniforms.ghost.value > 0], ['Side cuts', 'C', () => { $('cuts').classList.toggle('on'); }, () => $('cuts').classList.contains('on')],
-  ['Focus', 'F', () => { F ? unfocus() : focus(); }, () => !!F], ['Measure', 'M', () => { measuring = !measuring; if (!measuring) { pts = []; marks.clear(); } draw(); }, () => measuring], null, ['Swap', 'Tab', () => { if (prevSrc) { const [k, n] = prevSrc.split('/'); open(k, n, true); } }, () => false], ['Whole print', 'Home', () => { setLayer(last()); S && show(S); }, () => false]];
+  ['Focus', 'F', () => { focus(); }], ['Clear focus', 'Esc', () => unfocus(), null, () => !!F], ['Measure', 'M', () => { measuring = !measuring; if (!measuring) { pts = []; marks.clear(); } draw(); }, () => measuring], null, ['Swap', 'Tab', () => { if (prevSrc) { const [k, n] = prevSrc.split('/'); open(k, n, true); } }, () => false], ['Whole print', 'Home', () => { setLayer(last()); S && show(S); }, () => false]];
 const setMode = (m) => { mode = m; mat.uniforms.mode.value = m; fcut(); draw(); };
-const bar = () => { for (const b of $('tools').querySelectorAll('button')) b.setAttribute('aria-pressed', b._on()); };
-for (const t of tools) { if (!t) { $('tools').append(document.createElement('hr')); continue; } const b = document.createElement('button'); b.textContent = t[0]; b.title = `${t[0]} (${t[1]})` + (t[0] === 'Focus' ? ': show the real print voxels round the red dot. Ctrl+click moves the dot' : '') + (t[0] === 'Swap' ? ': flip to the last print you had open, same view and height' : ''); b._on = t[3]; b.onclick = () => { t[2](); bar(); }; $('tools').append(b); } bar();
+const bar = () => { for (const b of $('tools').querySelectorAll('button')) { if (b._on) b.setAttribute('aria-pressed', b._on()); if (b._can) b.disabled = !b._can(); } };
+for (const t of tools) { if (!t) { $('tools').append(document.createElement('hr')); continue; } const b = document.createElement('button'); b.textContent = t[0]; b.title = `${t[0]} (${t[1]})` + (t[0] === 'Focus' ? ': show the real print voxels round the red dot. Move the dot (Ctrl+click) and press again for a new spot' : '') + (t[0] === 'Swap' ? ': flip to the last print you had open, same view and height' : ''); b._on = t[3]; b._can = t[4]; b.onclick = () => { t[2](); bar(); }; $('tools').append(b); } bar();
 for (const [n, a] of [['Left / right', 'x'], ['Back / front', 'z']]) { $('cuts').insertAdjacentHTML('beforeend', `<span>${n}</span><input type="range" min="0" max="1" step=".002" value="0" aria-label="${n}, from"><input type="range" min="0" max="1" step=".002" value="1" aria-label="${n}, to">`); const [p, q] = [...$('cuts').querySelectorAll('input')].slice(-2); p.oninput = q.oninput = () => { cut[a] = [Math.min(+p.value, +q.value - .004), Math.max(+q.value, +p.value + .004)]; S && setLayer(layer, follow); }; }
 $('slice').onclick = () => $('inset').classList.toggle('big');
 addEventListener('keydown', (e) => {
