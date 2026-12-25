@@ -105,10 +105,11 @@ def write_volume(pieces, bounds, folder, name):
     ox, oy, oz, w, h, n = bounds; dx, dy, dz = printer.PX_MM, printer.LY_MM, printer.PZ_MM
     pool = 2 if w * h * n > 60e6 else 1
     part = [p for p in pieces if not p.get('support')]; two = 0 < len(part) < len(pieces)
-    vol = np.zeros((-(-n // pool), h, w), np.uint16); bare = np.zeros_like(vol) if two else None; area, uns, isl, prev = [], [], [], None
+    vol = np.zeros((-(-n // pool), h, w), np.uint16); bare = np.zeros_like(vol) if two else None; area, uns, isl, prev, bits = [], [], [], None, [[], []]
     for k in range(n):
         s = make_global_slice(pieces, bounds, k) > 0; vol[k // pool] += s
-        if two: bare[k // pool] += make_global_slice(part, bounds, k) > 0
+        bits[0].append(np.packbits(s, axis=1))
+        if two: q = make_global_slice(part, bounds, k) > 0; bare[k // pool] += q; bits[1].append(np.packbits(q, axis=1))
         a, u, sp = layer_stats(s, prev, dx, dz); area.append(round(a, 1)); uns.append(round(u, 1)); prev = s
         isl += [[k, round(x * dx + ox, 1), round(z * dz + oz, 1)] for x, z in sp]
     from scipy.ndimage import gaussian_filter
@@ -117,6 +118,10 @@ def write_volume(pieces, bounds, folder, name):
                  dict(area=area, unsupported=uns, islands=isl[:400], layer_mm=dy), dict(kind='design', name=name, supports=two), smooth(bare) if two else None)
     (Path(folder) / 'bare.gz').unlink(missing_ok=True)
     if two: (Path(folder) / 'bare.gz').write_bytes(rest[0])
+    m['window'] = [round((m['origin'][0] - ox) / dx), round((m['origin'][2] - oz) / dz), w]
+    for f, b in (('layers.npy', bits[0]), ('layers_bare.npy', bits[1])):      # every layer exactly, for the layer picture
+        (Path(folder) / f).unlink(missing_ok=True)
+        if b: np.save(Path(folder) / f, np.stack(b))
     (Path(folder) / 'volume.gz').write_bytes(gz); (Path(folder) / 'volume.json').write_text(json.dumps(summary(m)))
 
 
@@ -204,6 +209,21 @@ def layer_png(name, k):
     im[b & ~c] = (120, 140, 145, 70); im[c] = (190, 178, 255, 255); im[c & ~ndimage.binary_dilation(b, iterations=2)] = (255, 122, 69, 255)
     f = io.BytesIO(); Image.fromarray(im).resize((c.shape[1], int(c.shape[0] * PZ / PX))).save(f, 'PNG', compress_level=1)
     return Response(f.getvalue(), mimetype='image/png', headers={'Cache-Control': 'max-age=3600'})
+
+
+@bp.route('/api/design_layer/<name>/<int:k>.png')
+def design_layer(name, k):
+    """One preview layer exactly (the volume may merge two), coloured like layer_png; overhangs as counted in layer_stats."""
+    from PIL import Image
+    from scipy import ndimage
+    d = _design(name); f = d and d / ('layers_bare.npy' if request.args.get('supports') == '0' else 'layers.npy')
+    if not f or not f.is_file(): return '', 404
+    L = np.load(f, mmap_mode='r'); m = json.loads((d / 'volume.json').read_text()); x0, z0, w = m['window']; k = min(max(k, 0), len(L) - 1)
+    cut = lambda i: np.unpackbits(L[i], axis=1, count=w).astype(bool)[z0:z0 + m['dims'][1], x0:x0 + m['dims'][0]]
+    c = cut(k); b = cut(k - 1) if k else c; im = np.zeros((m['dims'][1], m['dims'][0], 4), np.uint8); v = im[:c.shape[0], :c.shape[1]]
+    v[b & ~c] = (120, 140, 145, 70); v[c] = (190, 178, 255, 255); v[c & ~ndimage.binary_dilation(b, np.ones((3, 3)))] = (255, 122, 69, 255)
+    s = 3; q = io.BytesIO(); Image.fromarray(im).resize((im.shape[1] * s, round(im.shape[0] * s * m['step'][2] / m['step'][0])), Image.NEAREST).save(q, 'PNG', compress_level=1)
+    return Response(q.getvalue(), mimetype='image/png', headers={'Cache-Control': 'max-age=3600'})
 
 
 def _crop(job):

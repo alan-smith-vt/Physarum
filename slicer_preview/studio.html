@@ -133,18 +133,18 @@ ctl.addEventListener('start', draw); ctl.addEventListener('end', draw); addEvent
 const mat = new THREE.ShaderMaterial({
   glslVersion: THREE.GLSL3, side: THREE.BackSide, transparent: true,
   uniforms: { vol: { value: null }, skip: { value: null }, load: { value: null }, o: { value: new V3() }, s: { value: new V3() }, n: { value: new V3() }, lo: { value: new V3() }, hi: { value: new V3() },
-              cam: { value: new V3() }, mode: { value: 0 }, ghost: { value: 1 }, topCut: { value: 0 }, f0: { value: new V3(1e6, 1e6, 1e6) }, f1: { value: new V3(1e6, 1e6, 1e6) }, pv: { value: new THREE.Matrix4() } },
+              cam: { value: new V3() }, mode: { value: 0 }, ghost: { value: 1 }, topCut: { value: 0 }, lh: { value: 0 }, f0: { value: new V3(1e6, 1e6, 1e6) }, f1: { value: new V3(1e6, 1e6, 1e6) }, pv: { value: new THREE.Matrix4() } },
   vertexShader: `out vec3 w; void main() { w = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`,
   fragmentShader: `
     precision highp float; precision highp sampler3D;
     in vec3 w; out vec4 col;
-    uniform sampler3D vol, skip; uniform sampler2D load; uniform vec3 o, s, n, lo, hi, cam; uniform int mode; uniform float ghost, topCut; uniform mat4 pv; uniform vec3 f0, f1;
+    uniform sampler3D vol, skip; uniform sampler2D load; uniform vec3 o, s, n, lo, hi, cam; uniform int mode; uniform float ghost, topCut, lh; uniform mat4 pv; uniform vec3 f0, f1;
     vec3 uv(vec3 p) { vec3 q = (p - o) / (s * n); return q.xzy; }
     float at(vec3 p) { return texture(vol, uv(p)).r; }
     vec3 grad(vec3 p, float h) { vec2 e = vec2(1, 0); return vec3(at(p - e.xyy*h*s) - at(p + e.xyy*h*s), at(p - e.yxy*h*s) - at(p + e.yxy*h*s), at(p - e.yyx*h*s) - at(p + e.yyx*h*s)) / s; }
     bool hitBox(vec3 a, vec3 b, vec3 rd, out float t0, out float t1) { vec3 i = 1. / rd, x = (a - cam) * i, y = (b - cam) * i, m = min(x, y), M = max(x, y); t0 = max(max(m.x, m.y), m.z); t1 = min(min(M.x, M.y), M.z); return t1 > max(t0, 0.); }
     float march(vec3 rd, float t0, float t1, out bool cap) {
-      float t = max(t0, 0.) + 1e-3, st = min(s.x, min(s.y, s.z)) * .75, last = t; cap = at(cam + rd * t) > .5; if (cap) return t;
+      float t = max(t0, 0.) + 1e-3, st = min(s.x, min(s.y, s.z)) * .75, last = t; vec3 e = cam + rd * t; if (topCut > .5 && rd.y < 0. && abs(e.y - hi.y) < .01) e.y = hi.y - lh * .5; cap = at(e) > .5; if (cap) return t;      // the cut face shows its own layer, not the mix with the next one
       vec3 cell = s * 8.;
       for (int i = 0; i < 1400 && t < t1; i++) {
         vec3 p = cam + rd * t, g = (p - o) / cell;
@@ -331,18 +331,18 @@ const planes = [new THREE.Plane(new V3(0, -1, 0), 1e4)]; renderer.localClippingE
 const slices = { t: 0, k: -1 };
 function setLayer(l, fromPrinter) {
   if (!S) return; layer = clamp(Math.round(l), 0, last()); if (!fromPrinter) follow = false; const u = mat.uniforms, o = S.origin, W = S.dims[0] * S.step[0], D = S.dims[1] * S.step[2], full = layer >= last();
-  u.lo.value.set(o[0] + W * cut.x[0], o[1], o[2] + D * cut.z[0]); u.hi.value.set(o[0] + W * cut.x[1], full ? o[1] + S.dims[2] * S.step[1] : topY(), o[2] + D * cut.z[1]); u.topCut.value = full ? 0 : 1;
+  u.lo.value.set(o[0] + W * cut.x[0], o[1], o[2] + D * cut.z[0]); u.hi.value.set(o[0] + W * cut.x[1], full ? o[1] + S.dims[2] * S.step[1] : topY(), o[2] + D * cut.z[1]); u.topCut.value = full ? 0 : 1; u.lh.value = S.layer_mm;
   planes[0].constant = 1e4; fcut(); column(); slice2d(); moving = performance.now(); draw();
 }
 function slice2d() {
-  const c = $('slice'), g = c.getContext('2d'), [w, h, n] = S.dims, j = clamp(Math.floor(layer * S.layer_mm / S.step[1]), 0, n - 1), d = S.data, b = j * w * h, im = new ImageData(w, h);
+  const c = $('slice'), g = c.getContext('2d'), [w, h, n] = S.dims, j = clamp(Math.floor(layer * S.layer_mm / S.step[1] + 1e-6), 0, n - 1), d = S.data, b = j * w * h, im = new ImageData(w, h);
   for (let i = 0; i < w * h; i++) { const v = d[b + i], q = j ? d[b - w * h + i] : v; if (v > 90) { im.data.set(j && q < 25 ? [255, 122, 69, 255] : [190, 178, 255, v], i * 4); } else if (q > 128) im.data.set([120, 140, 145, 70], i * 4); }
   const t = Object.assign(document.createElement('canvas'), { width: w, height: h }); t.getContext('2d').putImageData(im, 0, 0);
   c.width = 1300; c.height = Math.round(1300 * h * S.step[2] / (w * S.step[0])); g.imageSmoothingEnabled = true; g.drawImage(t, 0, 0, c.width, c.height);
   const a = S.area[layer], u = S.unsupported[layer];
   $('say').innerHTML = `<b>Layer ${layer}</b>, ${(layer * S.layer_mm).toFixed(2)} mm up, ${fmt(a)} mm²` + (a > S.limit ? ' <strong>over the limit</strong>' : '') + (u >= 1 ? `. <strong>${u < 10 ? u.toFixed(1) : fmt(u)} mm² overhangs</strong>` : '');
-  clearTimeout(slices.t);
-  if (S.kind === 'goo') { const k = layer, m = S; slices.t = setTimeout(() => { const i = new Image(); i.onload = () => { if (S === m && layer === k) { c.width = i.width; c.height = i.height; g.drawImage(i, 0, 0); } }; i.src = `/api/layer/${m.name}/${k}.png`; }, 140); }
+  clearTimeout(slices.t);      // then the exact layer: the volume merges several
+  if (S.kind === 'goo' || S.window) { const k = layer, m = S, hid = m.hidden, goo = m.kind === 'goo'; slices.t = setTimeout(() => { const i = new Image(); i.onload = () => { if (S === m && layer === k && m.hidden === hid) { c.width = i.width; c.height = i.height; g.drawImage(i, 0, 0); } }; i.src = goo ? `/api/layer/${m.name}/${k}.png` : `/api/design_layer/${m.name}/${k}.png?v=${m.v}&supports=${hid ? 0 : 1}`; }, goo ? 140 : 30); }
 }
 
 /* ── build column: the print's own area profile is the slider ── */
