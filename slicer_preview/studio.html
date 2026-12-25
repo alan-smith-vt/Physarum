@@ -105,7 +105,7 @@ const COL = { expose: '#a58bff', over: '#ff7a45', hood: '#f2a33a', ink: '#e2e9e8
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
 renderer.setClearColor(0x20282c); $('view').appendChild(renderer.domElement);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, 1, 3000), ctl = new THREE.OrbitControls(camera, renderer.domElement);
-ctl.enableDamping = true; ctl.dampingFactor = .09;
+ctl.enableDamping = true; ctl.minDistance = .1; camera.near = .05; ctl.dampingFactor = .09;
 scene.add(new THREE.HemisphereLight(0xe8f0f0, 0x39434a, .75));
 const key = new THREE.DirectionalLight(0xffffff, .7); key.position.set(-.5, .9, .8); scene.add(key);
 const plate = new THREE.Group(), comps = new THREE.Group(), marks = new THREE.Group(); scene.add(plate, comps, marks);
@@ -116,9 +116,11 @@ function frame() {
   const more = ctl.update();
   const dpr = Math.min(devicePixelRatio, 2) * (performance.now() - moving < 160 ? .6 : 1);     // coarser while it moves, sharp when it stops
   if (Math.abs(renderer.getPixelRatio() - dpr) > .01) renderer.setPixelRatio(dpr);
+  orb.position.copy(ctl.target); orb.scale.setScalar(camera.position.distanceTo(ctl.target) * .0045);
   renderer.render(scene, camera); label();
   if (more || performance.now() - moving < 200) draw();
 }
+renderer.domElement.addEventListener('webglcontextlost', () => say('The graphics card dropped this page. Reload to bring it back.'));
 ctl.addEventListener('change', () => { moving = performance.now(); draw(); });
 ctl.addEventListener('start', draw); addEventListener('keydown', draw); addEventListener('keyup', draw);
 
@@ -126,12 +128,12 @@ ctl.addEventListener('start', draw); addEventListener('keydown', draw); addEvent
 const mat = new THREE.ShaderMaterial({
   glslVersion: THREE.GLSL3, side: THREE.BackSide, transparent: true,
   uniforms: { vol: { value: null }, skip: { value: null }, load: { value: null }, o: { value: new V3() }, s: { value: new V3() }, n: { value: new V3() }, lo: { value: new V3() }, hi: { value: new V3() },
-              cam: { value: new V3() }, mode: { value: 0 }, ghost: { value: 1 }, topCut: { value: 0 }, pv: { value: new THREE.Matrix4() } },
+              cam: { value: new V3() }, mode: { value: 0 }, ghost: { value: 1 }, topCut: { value: 0 }, f0: { value: new V3(1e6, 1e6, 1e6) }, f1: { value: new V3(1e6, 1e6, 1e6) }, pv: { value: new THREE.Matrix4() } },
   vertexShader: `out vec3 w; void main() { w = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`,
   fragmentShader: `
     precision highp float; precision highp sampler3D;
     in vec3 w; out vec4 col;
-    uniform sampler3D vol, skip; uniform sampler2D load; uniform vec3 o, s, n, lo, hi, cam; uniform int mode; uniform float ghost, topCut; uniform mat4 pv;
+    uniform sampler3D vol, skip; uniform sampler2D load; uniform vec3 o, s, n, lo, hi, cam; uniform int mode; uniform float ghost, topCut; uniform mat4 pv; uniform vec3 f0, f1;
     vec3 uv(vec3 p) { vec3 q = (p - o) / (s * n); return q.xzy; }
     float at(vec3 p) { return texture(vol, uv(p)).r; }
     vec3 grad(vec3 p, float h) { vec2 e = vec2(1, 0); return vec3(at(p - e.xyy*h*s) - at(p + e.xyy*h*s), at(p - e.yxy*h*s) - at(p + e.yxy*h*s), at(p - e.yyx*h*s) - at(p + e.yyx*h*s)) / s; }
@@ -141,6 +143,7 @@ const mat = new THREE.ShaderMaterial({
       vec3 cell = s * 8.;
       for (int i = 0; i < 1400 && t < t1; i++) {
         vec3 p = cam + rd * t, g = (p - o) / cell;
+        if (all(greaterThan(p, f0)) && all(lessThan(p, f1))) { vec3 x = (mix(f0, f1, step(0., rd)) - cam) / rd; last = t = min(x.x, min(x.y, x.z)) + 1e-3; continue; }      // the focus box draws itself
         if (texelFetch(skip, clamp(ivec3(g).xzy, ivec3(0), textureSize(skip, 0) - 1), 0).r < .001) {        // nothing in this block: jump out of it
           vec3 b = (floor(g) + step(0., rd)) * cell + o, x = (b - cam) / rd; last = t; t = max(min(x.x, min(x.y, x.z)), t) + st * .2; continue; }
         if (at(p) > .5) { float a = last, b = t; for (int k = 0; k < 6; k++) { float m = (a + b) * .5; if (at(cam + rd * m) > .5) b = m; else a = m; } return b; }
@@ -177,6 +180,45 @@ const mat = new THREE.ShaderMaterial({
     }` });
 const solid = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat); solid.frustumCulled = false; solid.renderOrder = 0; scene.add(solid);
 
+/* ── focus: the real print voxels round the red dot, as plain flat faces; nothing smoothed ── */
+const fmat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+fmat.onBeforeCompile = (h) => {      // thin lines on the print pixels and layers, once they are big enough on screen to see
+  h.uniforms.vs = { value: new V3(.014, .05, .019) };
+  h.vertexShader = h.vertexShader.replace('void main() {', 'varying vec3 vp; varying vec3 vn; void main() { vp = position; vn = abs(normal);');
+  h.fragmentShader = h.fragmentShader.replace('void main() {', 'varying vec3 vp; varying vec3 vn; uniform vec3 vs; void main() {').replace('#include <dithering_fragment>', `#include <dithering_fragment>
+    vec3 q = vp / vs, f = fwidth(q) + 1e-5, l = smoothstep(vec3(0.), f * 1.3, abs(fract(q - .5) - .5)); l = mix(l, vec3(1.), max(smoothstep(.12, .3, f), vn)); gl_FragColor.rgb *= .62 + .38 * min(l.x, min(l.y, l.z));`);
+};
+function voxelMesh(h, j1, over) {      // one quad per exposed voxel side, merged along runs
+  const [w, d, n] = h.dims, v = h.solid, A = w * d, [sx, sy, sz] = h.step, P = [], N = [], C = [], ink = [.70, .70, .64], cutTop = [.65, .55, 1], cutSide = [.5, .57, .58], hang = [1, .48, .27];
+  const quad = (a, b, c, e, nx, ny, nz, col) => { if (ny > 0 || nz < 0 || nx > 0) [b, e] = [e, b]; P.push(...a, ...b, ...c, ...a, ...c, ...e); for (let i = 0; i < 6; i++) { N.push(nx, ny, nz); C.push(...col); } };
+  for (let j = 0; j < j1; j++) for (let k = 0; k < d; k++) {
+    const o = A * j + w * k, y = j * sy, z = k * sz;
+    for (const [dir, edge, step] of [[1, j === j1 - 1, A], [-1, j === 0, -A]]) for (let i = 0; i < w;) { const f = (i) => v[o + i] > 127 && (edge ? (dir > 0 && j1 < n && v[o + i + A] > 127 ? 2 : 1) : v[o + i + step] < 128 ? 1 : 0), t = f(i); let e = i + 1; if (t) { while (e < w && f(e) === t) e++; const Y = dir > 0 ? y + sy : y;
+      quad([i * sx, Y, z], [e * sx, Y, z], [e * sx, Y, z + sz], [i * sx, Y, z + sz], 0, dir, 0, t === 2 ? cutTop : dir < 0 && over && !edge ? hang : edge && dir > 0 && j1 === n ? cutSide : ink); } i = e; }
+    for (const [dir, edge] of [[1, k === d - 1], [-1, k === 0]]) for (let i = 0; i < w;) { const f = (i) => v[o + i] > 127 && (edge || v[o + i + dir * w] < 128); let e = i + 1; if (f(i)) { while (e < w && f(e)) e++; const Z = dir > 0 ? z + sz : z; quad([i * sx, y, Z], [e * sx, y, Z], [e * sx, y + sy, Z], [i * sx, y + sy, Z], 0, 0, dir, edge ? cutSide : ink); } i = e; }
+  }
+  for (let j = 0; j < j1; j++) for (let i = 0; i < w; i++) for (const dir of [1, -1]) { const edge = dir > 0 ? i === w - 1 : i === 0, o = A * j + i, X = (dir > 0 ? i + 1 : i) * sx, f = (k) => v[o + w * k] > 127 && (edge || v[o + w * k + dir] < 128);
+    for (let k = 0; k < d;) { let e = k + 1; if (f(k)) { while (e < d && f(e)) e++; quad([X, j * sy, k * sz], [X, j * sy, e * sz], [X, (j + 1) * sy, e * sz], [X, (j + 1) * sy, k * sz], dir, 0, 0, edge ? cutSide : ink); } k = e; } }
+  const g = new THREE.BufferGeometry(); for (const [name, arr] of [['position', P], ['normal', N], ['color', C]]) g.setAttribute(name, new THREE.Float32BufferAttribute(arr, 3)); return g;
+}
+const fbox = new THREE.Mesh(new THREE.BufferGeometry(), fmat), fedge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: 0xff4d4d, transparent: true })), orb = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, depthTest: false }));
+fbox.visible = fedge.visible = false; fbox.frustumCulled = false; fbox.renderOrder = 1; fedge.renderOrder = 3; orb.renderOrder = 8; scene.add(fbox, fedge, orb);
+let F = null, busy = false;
+function unfocus() { F = null; fbox.visible = fedge.visible = false; mat.uniforms.f0.value.setScalar(1e6); mat.uniforms.f1.value.setScalar(1e6); fbox.geometry.dispose(); fbox.geometry = new THREE.BufferGeometry(); draw(); }
+async function focus() {
+  if (!S || busy) return; busy = true; const c = ctl.target, m = S, half = clamp(camera.position.distanceTo(c) * .09, 1.5, 4); say('Working out the real voxels round the red dot');
+  try {
+    const r = await fetch(`/api/focus/${m.id}?x=${c.x}&y=${c.y}&z=${c.z}&half=${half}`); if (!r.ok) { say((await r.json().catch(() => ({}))).error || 'Could not work out this spot'); setTimeout(() => say(''), 6000); return; }
+    const b = new Uint8Array(await r.arrayBuffer()), e = b.indexOf(10), h = JSON.parse(new TextDecoder().decode(b.subarray(0, e))); if (S !== m) return; if (!b.subarray(e + 1).some((q) => q)) { say('Nothing solid round the red dot. Ctrl+click on the part to move it there'); setTimeout(() => say(''), 5000); return; } unfocus(); F = h;
+    const [w, d, n] = h.dims; F.a = new V3(...h.origin); F.b = F.a.clone().add(new V3(w * h.step[0], n * h.step[1], d * h.step[2])); F.solid = b.subarray(e + 1); mat.uniforms.f0.value.copy(F.a); mat.uniforms.f1.value.copy(F.b); fcut(); say('');
+  } finally { busy = false; bar(); draw(); }
+}
+let ftimer = 0;
+function fcut() {      // the layer cut goes through the focus box too
+  if (!F) return; const n = F.dims[2], j = clamp(Math.round((mat.uniforms.hi.value.y - F.a.y) / F.step[1]), 0, n), id = j + '/' + (mode === 1); if (F.built === id) return; clearTimeout(ftimer);
+  ftimer = setTimeout(() => { if (!F) return; F.built = id; fbox.geometry.dispose(); fbox.geometry = voxelMesh(F, j, mode === 1); fbox.position.copy(F.a); fbox.visible = j > 0; fedge.visible = true; fedge.scale.copy(F.b).sub(F.a); fedge.position.copy(F.a).add(F.b).multiplyScalar(.5); draw(); }, F.built ? 120 : 0);
+}
+
 /* ── state ── */
 let S = null, layer = 0, mode = 0, printer = null, prevSrc = null, follow = false, measuring = false, pts = [], cut = { x: [0, 1], z: [0, 1] };
 const cache = new Map(), topY = () => S.origin[1] + (layer + 1) * S.layer_mm, last = () => S.area.length - 1;
@@ -211,7 +253,7 @@ function prepare(m) {
   m.load = new THREE.DataTexture(L, 1024, 1, THREE.RGBAFormat); m.load.needsUpdate = true;
 }
 function show(m, keep) {
-  const f = S ? layer / last() : 1, first = !S; S = m;
+  const f = S ? layer / last() : 1, first = !S; if (F) unfocus(); S = m;
   const u = mat.uniforms; u.vol.value = m.tex; u.skip.value = m.skip; u.load.value = m.load; u.o.value.set(...m.origin); u.s.value.set(...m.step); u.n.value.set(m.dims[0], m.dims[2], m.dims[1]);
   const sz = new V3(m.dims[0] * m.step[0], m.dims[2] * m.step[1], m.dims[1] * m.step[2]), c = new V3(...m.origin).addScaledVector(sz, .5);
   solid.scale.copy(sz).multiplyScalar(1.001); solid.position.copy(c);
@@ -267,7 +309,7 @@ const slices = { t: 0, k: -1 };
 function setLayer(l, fromPrinter) {
   if (!S) return; layer = clamp(Math.round(l), 0, last()); if (!fromPrinter) follow = false; const u = mat.uniforms, o = S.origin, W = S.dims[0] * S.step[0], D = S.dims[1] * S.step[2], full = layer >= last();
   u.lo.value.set(o[0] + W * cut.x[0], o[1], o[2] + D * cut.z[0]); u.hi.value.set(o[0] + W * cut.x[1], full ? o[1] + S.dims[2] * S.step[1] : topY(), o[2] + D * cut.z[1]); u.topCut.value = full ? 0 : 1;
-  planes[0].constant = 1e4; column(); slice2d(); moving = performance.now(); draw();
+  planes[0].constant = 1e4; fcut(); column(); slice2d(); moving = performance.now(); draw();
 }
 function slice2d() {
   const c = $('slice'), g = c.getContext('2d'), [w, h, n] = S.dims, j = clamp(Math.floor(layer * S.layer_mm / S.step[1]), 0, n - 1), d = S.data, b = j * w * h, im = new ImageData(w, h);
@@ -325,15 +367,15 @@ function label() {
 /* ── tools ── */
 const tools = [['Plain', '1', () => setMode(0), () => mode === 0], ['Overhangs', '2', () => setMode(1), () => mode === 1], ['Layer area', '3', () => setMode(2), () => mode === 2], null,
   ['See through', 'G', () => { mat.uniforms.ghost.value ^= 1; draw(); }, () => mat.uniforms.ghost.value > 0], ['Side cuts', 'C', () => { $('cuts').classList.toggle('on'); }, () => $('cuts').classList.contains('on')],
-  ['Measure', 'M', () => { measuring = !measuring; if (!measuring) { pts = []; marks.clear(); } draw(); }, () => measuring], null, ['Swap', 'Tab', () => { if (prevSrc) { const [k, n] = prevSrc.split('/'); open(k, n, true); } }, () => false], ['Whole print', 'Home', () => { setLayer(last()); S && show(S); }, () => false]];
-const setMode = (m) => { mode = m; mat.uniforms.mode.value = m; draw(); };
+  ['Focus', 'F', () => { F ? unfocus() : focus(); }, () => !!F], ['Measure', 'M', () => { measuring = !measuring; if (!measuring) { pts = []; marks.clear(); } draw(); }, () => measuring], null, ['Swap', 'Tab', () => { if (prevSrc) { const [k, n] = prevSrc.split('/'); open(k, n, true); } }, () => false], ['Whole print', 'Home', () => { setLayer(last()); S && show(S); }, () => false]];
+const setMode = (m) => { mode = m; mat.uniforms.mode.value = m; fcut(); draw(); };
 const bar = () => { for (const b of $('tools').querySelectorAll('button')) b.setAttribute('aria-pressed', b._on()); };
-for (const t of tools) { if (!t) { $('tools').append(document.createElement('hr')); continue; } const b = document.createElement('button'); b.textContent = t[0]; b.title = `${t[0]} (${t[1]})` + (t[0] === 'Swap' ? ': flip to the last print you had open, same view and height' : ''); b._on = t[3]; b.onclick = () => { t[2](); bar(); }; $('tools').append(b); } bar();
+for (const t of tools) { if (!t) { $('tools').append(document.createElement('hr')); continue; } const b = document.createElement('button'); b.textContent = t[0]; b.title = `${t[0]} (${t[1]})` + (t[0] === 'Focus' ? ': show the real print voxels round the red dot. Ctrl+click moves the dot' : '') + (t[0] === 'Swap' ? ': flip to the last print you had open, same view and height' : ''); b._on = t[3]; b.onclick = () => { t[2](); bar(); }; $('tools').append(b); } bar();
 for (const [n, a] of [['Left / right', 'x'], ['Back / front', 'z']]) { $('cuts').insertAdjacentHTML('beforeend', `<span>${n}</span><input type="range" min="0" max="1" step=".002" value="0" aria-label="${n}, from"><input type="range" min="0" max="1" step=".002" value="1" aria-label="${n}, to">`); const [p, q] = [...$('cuts').querySelectorAll('input')].slice(-2); p.oninput = q.oninput = () => { cut[a] = [Math.min(+p.value, +q.value - .004), Math.max(+q.value, +p.value + .004)]; S && setLayer(layer, follow); }; }
 $('slice').onclick = () => $('inset').classList.toggle('big');
 addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox') return; const k = e.key, n = { ArrowUp: 1, ArrowDown: -1, PageUp: 20, PageDown: -20 }[k];
-  if (n && S) { e.preventDefault(); setLayer(layer + n * (e.shiftKey ? 10 : 1)); return; } if (k === 'Escape') { $('inset').classList.remove('big'); if (measuring) { measuring = false; pts = []; marks.clear(); bar(); draw(); } return; }
+  if (n && S) { e.preventDefault(); setLayer(layer + n * (e.shiftKey ? 10 : 1)); return; } if (k === 'Escape') { $('inset').classList.remove('big'); if (F) { unfocus(); bar(); } if (measuring) { measuring = false; pts = []; marks.clear(); bar(); draw(); } return; }
   if (k.toLowerCase() === 'o' && !e.ctrlKey) { e.preventDefault(); picker(); return; } const t = tools.find((t) => t && t[1].toLowerCase() === k.toLowerCase()); if (t && !e.ctrlKey && !e.altKey) { e.preventDefault(); t[2](); bar(); }
 });
 
@@ -359,7 +401,7 @@ function machine() {
 async function poll() { try { printer = await (await fetch('/api/printer')).json(); } catch { printer = null; } machine(); if (S) { if (follow && printer?.file === S.name) setLayer(printer.layer, true); else column(); } setTimeout(poll, 15000); }
 
 function size() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.setViewOffset(innerWidth, innerHeight, 0, 0, innerWidth, innerHeight); camera.updateProjectionMatrix(); if (S) column(); draw(); }
-solid.onBeforeRender = () => { mat.uniforms.cam.value.copy(camera.position); mat.uniforms.pv.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); };
+scene.onBeforeRender = () => { mat.uniforms.cam.value.copy(camera.position); mat.uniforms.pv.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); };      // before anything draws: both volumes use them
 addEventListener('resize', size); size(); poll();
 const [, , kind, name] = location.pathname.split('/'), ask = new URLSearchParams(location.search); if (name) open(kind, decodeURIComponent(name)).then(() => { if (S && ask.has('layer')) setLayer(+ask.get('layer')); if (ask.has('mode')) { setMode(+ask.get('mode')); bar(); }
   if (ask.has('bench')) { const g = renderer.getContext(), q = new Uint8Array(4), n = 40, t = performance.now(); for (let i = 0; i < n; i++) { camera.position.applyAxisAngle(new V3(0, 1, 0), .02); camera.lookAt(ctl.target); camera.updateMatrixWorld(); renderer.render(scene, camera); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, q); } console.log(`bench ${((performance.now() - t) / n).toFixed(1)} ms per full-quality frame`); } }); else picker();

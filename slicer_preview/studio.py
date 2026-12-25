@@ -202,6 +202,32 @@ def layer_png(name, k):
     return Response(f.getvalue(), mimetype='image/png', headers={'Cache-Control': 'max-age=3600'})
 
 
+def _crop(job):
+    rle, a, b, c, d = job; return _dec(rle)[a:b, c:d]
+
+
+@bp.route('/api/focus/<kind>/<name>')
+def focus(kind, name):
+    """Every print voxel in a box round a point, nothing resampled: header line of JSON, then (y, z, x) bytes."""
+    import tempfile
+    from studio_focus import grid
+    x, y, z = (float(request.args[q]) for q in 'xyz'); half = min(float(request.args.get('half', 3)), 4.0)
+    if kind == 'design':
+        d = _design(name); f = Path(tempfile.gettempdir()) / f'studio_focus_{os.getpid()}.npz'
+        r = subprocess.run([sys.executable, 'studio_focus.py', d.name, *map(str, (x, y, z, half)), str(f)], cwd=HERE, capture_output=True, text=True, encoding='utf-8', errors='replace')
+        if r.returncode: return jsonify(error=(r.stderr.strip().splitlines() or ['failed'])[-1][:240]), 500
+        with np.load(f) as q: v, o = q['v'], q['o'].tolist()
+    else:
+        p, key = _goo(name)
+        if key not in _rle: _rle.clear(); _rle[key] = [l[1] for l in _parse(p)]
+        L = _rle[key]; (i0, n), (k0, m), (j0, l) = grid(x + W * PX / 2, half, PX), grid(z + H * PZ / 2, half, PZ), grid(y, half, LY)
+        i1, k1, j1 = min(i0 + n, W), min(k0 + m, H), min(j0 + l, len(L)); i0, k0, j0 = max(i0, 0), max(k0, 0), max(j0, 0)
+        with ProcessPoolExecutor(10) as ex: v = np.stack(list(ex.map(_crop, [(L[j], k0, k1, i0, i1) for j in range(j0, j1)], chunksize=6)))
+        o = [i0 * PX - W * PX / 2, j0 * LY, k0 * PZ - H * PZ / 2]
+    head = json.dumps(dict(dims=[v.shape[2], v.shape[1], v.shape[0]], origin=o, step=[PX, LY, PZ])).encode() + b'\n'
+    return Response(gzip.compress(head + v.tobytes(), 1), headers={'Content-Encoding': 'gzip', 'Content-Type': 'application/octet-stream'})
+
+
 _pr = dict(t=0, d=None); _plock = threading.Lock()
 
 

@@ -13,6 +13,7 @@ Designs are Python; output is a printable `.goo`.
 | `stl_slicer.py` | `stl_piece(path)` — bring in an external mesh |
 | `compose.py` | Composites pieces into one volume (shared by preview and export) |
 | `studio.py`, `studio.html` | **The viewer** for designs and `.goo` files: http://localhost:5555/studio (after `python server.py`) |
+| `studio_focus.py` | Studio's focus mode (F): the true 14 x 19 x 50 um voxels round the red dot, from a design before slicing, or from a `.goo` |
 | `trees.py`, `trees_check.py` | Tree supports: branches, plate trunks, braces, needles; and their checks |
 | `goo_islands.py` | Check a finished `.goo`: floating spots, peak layer area (limit ~8,000 mm²), biggest drop |
 | `supports.py` | TPMS (lidinoid) lattice supports — slow, still experimental |
