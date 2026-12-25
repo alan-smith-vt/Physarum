@@ -3,6 +3,7 @@
     /                 the last design generated (_slices.bin / _meta.json)
     /<design>         any design kept by generate.py under out/preview/<design>/
     /<alias>          short names for the Pi box parts (ALIASES below)
+    /studio           one viewer for designs and .goo files (studio.py, studio.html)
     /designs          index of everything available
 """
 import json, os
@@ -40,6 +41,8 @@ ALIASES = {
 }
 
 app = Flask(__name__)
+from studio import bp as _studio                                  # noqa: E402  /studio: designs + .goo files in one viewer
+app.register_blueprint(_studio)
 
 # Mtime-based cache per file — auto-picks up regenerated designs without a restart
 _cache = {}
@@ -83,7 +86,7 @@ def designs():
     rows = ''.join(f'<li><a href="/{back.get(d, d)}">{back.get(d, d)}</a> <span style="color:#777">{d}</span></li>'
                    for d in have)
     return (f'<body style="background:#0c0e12;color:#ccc;font:14px monospace;padding:20px">'
-            f'<h3>designs</h3><ul>{rows}</ul><p><a href="/">/</a> = last generated</p></body>')
+            f'<p><a href="/studio">Open the studio</a> (designs and .goo files in one viewer)</p><h3>designs</h3><ul>{rows}</ul><p><a href="/">/</a> = last generated</p></body>')
 
 
 @app.route("/stl/<path:filename>")

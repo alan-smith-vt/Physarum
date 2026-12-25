@@ -12,6 +12,9 @@ Designs are Python; output is a printable `.goo`.
 | `modifiers.py` | Wrappers that carve existing pieces: chamfer, arches, vaults, grayscale, ID dots |
 | `stl_slicer.py` | `stl_piece(path)` — bring in an external mesh |
 | `compose.py` | Composites pieces into one volume (shared by preview and export) |
+| `studio.py`, `studio.html` | **The viewer** for designs and `.goo` files: http://localhost:5555/studio (after `python server.py`) |
+| `trees.py`, `trees_check.py` | Tree supports: branches, plate trunks, braces, needles; and their checks |
+| `goo_islands.py` | Check a finished `.goo`: floating spots, peak layer area (limit ~8,000 mm²), biggest drop |
 | `supports.py` | TPMS (lidinoid) lattice supports — slow, still experimental |
 | `printer.py` | Printer specs + preview downsample factor |
 
@@ -21,7 +24,7 @@ Designs are Python; output is a printable `.goo`.
 cd slicer_preview
 cp designs/template.py designs/my_part.py   # edit PIECES
 python generate.py my_part                  # preview data (8× downsampled)
-python server.py                            # → http://localhost:5555
+python server.py                            # → http://localhost:5555/studio (one design: /<name>, older viewer)
 python to_goo.py my_part                    # full-res → out/my_part.goo
 python sdcp.py upload out/my_part.goo       # send to the printer over the network
 python sdcp.py print my_part.goo --yes      # start it (ask the user first)

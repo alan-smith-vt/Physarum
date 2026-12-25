@@ -24,5 +24,7 @@ for i, y in enumerate(ys):
 d = ndimage.distance_transform_edt(~v) * h; tips = S[(S[:, 6] < .26) | (S[:, 7] < .26)]; tips = np.concatenate([tips[:, :3], tips[:, 3:6]])
 c = (S[:, :3] + S[:, 3:6]) / 2; r = (S[:, 6] + S[:, 7]) / 2; far = np.min(np.linalg.norm(c[:, None] - tips[None], axis=2), axis=1) > 6
 g = d[((c[:, 1] - b[2]) / h).astype(int).clip(0, len(ys) - 1), ((c[:, 2] - z[0, 0]) / h).astype(int).clip(0, z.size - 1), ((c[:, 0] - x[0, 0]) / h).astype(int).clip(0, x.size - 1)] - r
+dr = np.abs(S[:, 6] - S[:, 7]) / np.maximum(np.abs(S[:, 1] - S[:, 4]), .05); j = (np.minimum(S[:, 6], S[:, 7]) >= .49) & (S[:, 4] > b[2] + 2.5)
+print(f'steepest width change along a branch: {dr[j].max():.2f} mm per mm (a collar shows as > 0.3)')
 print(f'floating spots: {len(isl)}', isl[:8]); print(f'smallest gap branch to part (not within 6 mm of a tip): {g[far].min():.2f} mm')
 print(f'largest unsupported reach: {hang[0]} mm at y {hang[1]}'); print(f'supports {ml:.0f} ml; peak layer {max(area):.0f} mm2 at {ys[int(np.argmax(area))] - b[2]:.1f} mm up')

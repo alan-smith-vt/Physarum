@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print studio</title>
+<style>
+  :root {
+    --chamber: #20282c; --panel: #29333899; --solid: #2a3439; --line: #435157; --ink: #e2e9e8; --soft: #9fb0b3;
+    --expose: #a58bff;      /* 405 nm: the current layer, nothing else */
+    --over: #ff7a45;        /* over a limit, or nothing underneath */
+    --hood: #f2a33a;        /* the printer itself */
+    font-family: Bahnschrift, "DIN Alternate", Barlow, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: var(--chamber); color: var(--ink); font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+  button, input { font: inherit; color: inherit; }
+  button { background: none; border: 0; cursor: pointer; text-align: left; padding: 0; }
+  :focus-visible { outline: 2px solid var(--expose); outline-offset: 2px; border-radius: 3px; }
+  #view { position: fixed; inset: 0; }
+  #view canvas { display: block; }
+
+  #side { position: fixed; left: 0; top: 0; bottom: 0; width: 292px; padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 18px; pointer-events: none; background: linear-gradient(90deg, #20282cf2 82%, #20282c00); }
+  #side > * { pointer-events: auto; }
+  #open { display: block; width: 100%; }
+  #open b { display: block; font-size: 23px; line-height: 1.12; font-weight: 600; font-stretch: 85%; overflow-wrap: anywhere; }
+  #open span { color: var(--soft); }
+  #open:hover b { color: #fff; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  #checks { display: grid; gap: 1px; }
+  #checks button { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 5px 8px; margin: 0 -8px; border-radius: 4px; width: calc(100% + 16px); }
+  #checks button:hover { background: #ffffff12; }
+  #checks em { font-style: normal; color: var(--soft); }
+  #checks .bad, #checks .bad em { color: var(--over); }
+  #parts { overflow-y: auto; flex: 0 1 auto; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  #parts summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 3px 0; cursor: pointer; }
+  #parts summary::-webkit-details-marker { display: none; }
+  #parts summary i { width: 9px; height: 9px; border-right: 1.5px solid var(--soft); border-bottom: 1.5px solid var(--soft); transform: rotate(-45deg) scale(.7); flex: none; }
+  #parts details[open] summary i { transform: rotate(45deg) scale(.7); }
+  #parts details div { padding-left: 17px; }
+  #parts label { display: flex; align-items: center; gap: 8px; cursor: pointer; flex: 1; padding: 1px 0; }
+  #parts input { appearance: none; width: 13px; height: 13px; border: 1.5px solid var(--c, var(--soft)); border-radius: 3px; flex: none; cursor: pointer; }
+  #parts input:checked { background: var(--c, var(--soft)); }
+  #parts input:not(:checked) + span { color: var(--soft); }
+
+  #tools { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 3px; background: var(--solid); border-radius: 8px; padding: 4px; }
+  #tools button { padding: 6px 12px; border-radius: 5px; color: var(--soft); white-space: nowrap; }
+  #tools button:hover { color: var(--ink); background: #ffffff10; }
+  #tools button[aria-pressed=true] { color: #14181a; background: var(--ink); }
+  #tools hr { border: 0; width: 1px; background: var(--line); margin: 4px 5px; }
+  #cuts { position: fixed; left: 50%; bottom: 66px; transform: translateX(-50%); background: var(--solid); border-radius: 8px; padding: 10px 14px; display: none; gap: 6px 14px; grid-template-columns: auto 190px 190px; align-items: center; }
+  #cuts.on { display: grid; }
+  input[type=range] { accent-color: var(--ink); width: 100%; }
+
+  #column { position: fixed; right: 0; top: 0; height: 100vh; width: 236px; cursor: ns-resize; touch-action: none; background: #20282cf2; }
+  #column:focus-visible { outline: none; box-shadow: inset 2px 0 0 var(--line); }
+  #inset { position: fixed; right: 252px; top: 16px; width: 330px; }
+  #inset.big { inset: 16px 252px 72px 310px; width: auto; display: flex; flex-direction: column; background: var(--chamber); }
+  #inset canvas { width: 100%; display: block; cursor: zoom-in; border: 1px solid var(--line); border-radius: 4px; background: #182023; }
+  #inset.big canvas { flex: 1; min-height: 0; object-fit: contain; cursor: zoom-out; }
+  #inset p { padding: 5px 9px 6px; margin-top: 4px; color: var(--soft); min-height: 26px; background: var(--chamber); border-radius: 4px; }
+  #inset p b { color: var(--expose); font-weight: 600; font-size: 17px; }
+  #inset p strong { color: var(--over); font-weight: 400; }
+
+  #machine { margin-top: auto; border-top: 2px solid var(--hood); padding-top: 9px; display: none; width: 100%; }
+  #machine b { font-weight: 600; } #machine span { color: var(--soft); display: block; }
+  #measure { position: fixed; pointer-events: none; background: var(--ink); color: #14181a; padding: 3px 8px; border-radius: 4px; display: none; white-space: nowrap; }
+  #msg { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); text-align: center; font-size: 19px; max-width: 460px; }
+  #msg progress { display: block; width: 280px; margin: 12px auto 0; accent-color: var(--expose); }
+  dialog { margin: 7vh auto auto; width: min(760px, 92vw); max-height: 82vh; background: var(--solid); color: var(--ink); border: 0; border-radius: 10px; padding: 18px; }
+  dialog[open] { display: flex; flex-direction: column; gap: 12px; }
+  dialog::backdrop { background: #12181bb8; }
+  dialog input { width: 100%; background: var(--chamber); border: 1px solid var(--line); border-radius: 6px; padding: 9px 12px; font-size: 17px; }
+  #list { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  #list button { display: grid; grid-template-columns: 1fr 92px 112px; gap: 12px; width: 100%; padding: 6px 10px; border-radius: 5px; }
+  #list button:hover, #list button.at { background: #ffffff14; }
+  #list span { color: var(--soft); } #list button.goo b { color: var(--hood); } #list b { font-weight: 400; overflow-wrap: anywhere; }
+  body.drop #view { outline: 3px dashed var(--hood); outline-offset: -14px; }
+  @media (max-width: 1100px) { #inset { display: none; } #column { width: 150px; } #side { width: 230px; } }
+</style>
+</head>
+<body>
+<div id="view"></div>
+<aside id="side">
+  <button id="open" title="Open another design or print file (O)"><b>Open a print</b><span>Designs and .goo files</span></button>
+  <div id="checks"></div>
+  <div id="parts"></div>
+  <button id="machine"></button>
+</aside>
+<div id="inset"><canvas id="slice" title="Click to enlarge"></canvas><p id="say"></p></div>
+<canvas id="column" tabindex="0" role="slider" aria-label="Layer" aria-orientation="vertical"></canvas>
+<div id="cuts"></div>
+<div id="tools"></div>
+<div id="measure"></div>
+<div id="msg" role="status"></div>
+<dialog id="picker"><input id="find" placeholder="Find a design or print file" aria-label="Find a design or print file"><div id="list"></div></dialog>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+<script>
+const $ = (id) => document.getElementById(id), V3 = THREE.Vector3, clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+const fmt = (n) => Math.round(n).toLocaleString('en-US'), nice = (s) => s.replace(/\.goo$/, '').replace(/_/g, ' ');
+const COL = { expose: '#a58bff', over: '#ff7a45', hood: '#f2a33a', ink: '#e2e9e8', soft: '#9fb0b3', line: '#435157' };
+
+/* ── scene ── */
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+renderer.setClearColor(0x20282c); $('view').appendChild(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, 1, 3000), ctl = new THREE.OrbitControls(camera, renderer.domElement);
+ctl.enableDamping = true; ctl.dampingFactor = .09;
+scene.add(new THREE.HemisphereLight(0xe8f0f0, 0x39434a, .75));
+const key = new THREE.DirectionalLight(0xffffff, .7); key.position.set(-.5, .9, .8); scene.add(key);
+const plate = new THREE.Group(), comps = new THREE.Group(), marks = new THREE.Group(); scene.add(plate, comps, marks);
+let queued = false, moving = 0;
+const draw = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } };
+function frame() {
+  queued = false;
+  const more = ctl.update();
+  const dpr = Math.min(devicePixelRatio, 2) * (performance.now() - moving < 160 ? .6 : 1);     // coarser while it moves, sharp when it stops
+  if (Math.abs(renderer.getPixelRatio() - dpr) > .01) renderer.setPixelRatio(dpr);
+  renderer.render(scene, camera); label();
+  if (more || performance.now() - moving < 200) draw();
+}
+ctl.addEventListener('change', () => { moving = performance.now(); draw(); });
+ctl.addEventListener('start', draw); addEventListener('keydown', draw); addEventListener('keyup', draw);
+
+/* ── the solid: raymarched, so it can be cut anywhere and still show real interiors ── */
+const mat = new THREE.ShaderMaterial({
+  glslVersion: THREE.GLSL3, side: THREE.BackSide, transparent: true,
+  uniforms: { vol: { value: null }, skip: { value: null }, load: { value: null }, o: { value: new V3() }, s: { value: new V3() }, n: { value: new V3() }, lo: { value: new V3() }, hi: { value: new V3() },
+              cam: { value: new V3() }, mode: { value: 0 }, ghost: { value: 1 }, topCut: { value: 0 }, pv: { value: new THREE.Matrix4() } },
+  vertexShader: `out vec3 w; void main() { w = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`,
+  fragmentShader: `
+    precision highp float; precision highp sampler3D;
+    in vec3 w; out vec4 col;
+    uniform sampler3D vol, skip; uniform sampler2D load; uniform vec3 o, s, n, lo, hi, cam; uniform int mode; uniform float ghost, topCut; uniform mat4 pv;
+    vec3 uv(vec3 p) { vec3 q = (p - o) / (s * n); return q.xzy; }
+    float at(vec3 p) { return texture(vol, uv(p)).r; }
+    vec3 grad(vec3 p, float h) { vec2 e = vec2(1, 0); return vec3(at(p - e.xyy*h*s) - at(p + e.xyy*h*s), at(p - e.yxy*h*s) - at(p + e.yxy*h*s), at(p - e.yyx*h*s) - at(p + e.yyx*h*s)) / s; }
+    bool hitBox(vec3 a, vec3 b, vec3 rd, out float t0, out float t1) { vec3 i = 1. / rd, x = (a - cam) * i, y = (b - cam) * i, m = min(x, y), M = max(x, y); t0 = max(max(m.x, m.y), m.z); t1 = min(min(M.x, M.y), M.z); return t1 > max(t0, 0.); }
+    float march(vec3 rd, float t0, float t1, out bool cap) {
+      float t = max(t0, 0.) + 1e-3, st = min(s.x, min(s.y, s.z)) * .75, last = t; cap = at(cam + rd * t) > .5; if (cap) return t;
+      vec3 cell = s * 8.;
+      for (int i = 0; i < 1400 && t < t1; i++) {
+        vec3 p = cam + rd * t, g = (p - o) / cell;
+        if (texelFetch(skip, clamp(ivec3(g).xzy, ivec3(0), textureSize(skip, 0) - 1), 0).r < .001) {        // nothing in this block: jump out of it
+          vec3 b = (floor(g) + step(0., rd)) * cell + o, x = (b - cam) / rd; last = t; t = max(min(x.x, min(x.y, x.z)), t) + st * .2; continue; }
+        if (at(p) > .5) { float a = last, b = t; for (int k = 0; k < 6; k++) { float m = (a + b) * .5; if (at(cam + rd * m) > .5) b = m; else a = m; } return b; }
+        last = t; t += st;
+      }
+      return -1.;
+    }
+    void main() {
+      vec3 rd = normalize(w - cam); float a, b, t = -1.; bool cap = false;
+      if (hitBox(lo, hi, rd, a, b)) t = march(rd, a, b, cap);
+      vec4 c = vec4(0.); float d = 1.;
+      if (t > 0.) {
+        vec3 p = cam + rd * t; vec4 q = pv * vec4(p, 1.); d = q.z / q.w * .5 + .5;
+        if (cap) {
+          vec3 f = min(abs(p - lo), abs(p - hi)); bool top = abs(p.y - hi.y) < min(min(f.x, f.z), .05) && topCut > .5;
+          float hatch = smoothstep(.35, .5, abs(fract((p.x + p.y + p.z) * .45) - .5));
+          c = vec4(top ? vec3(.647, .545, 1.) : mix(vec3(.50, .57, .58), vec3(.40, .47, .48), hatch), 1.);
+        } else {
+          vec3 g = .45 * grad(p, 1.2) + grad(p, 2.7), N = normalize(g + 1e-5); float away = dot(N, rd); if (away > -.05) N = normalize(N - rd * (away + .05));
+          float ao = 0.; for (int k = 1; k < 5; k++) ao += at(p + N * float(k) * .7) * (.34 / float(k)) * 1.6; ao = clamp(1. - ao, .38, 1.);
+          vec3 base = vec3(.70, .755, .745);
+          float under = step(.35, at(p + vec3(0., s.y * 2.5, 0.))) * step(.72, -N.y) * step(o.y + s.y * 2., p.y);
+          if (mode == 1 && under > 0.) base = vec3(1., .48, .27);
+          if (mode == 2) { float v = texture(load, vec2((p.y - o.y) / (s.y * n.y), .5)).r * 2.; base = v < 1. ? mix(vec3(.45, .62, .66), vec3(.95, .85, .55), v * v) : vec3(1., .48, .27); }
+          float k = max(dot(N, normalize(vec3(-.5, .9, .8))), 0.), f = .5 + .5 * N.y, r = pow(1. - max(dot(N, -rd), 0.), 3.);
+          c = vec4(base * (k * .66 + (.24 + .32 * f)) * ao + min(r, .5) * .08, 1.); if (mode == 1 && under > 0.) c.rgb = base * (.72 + .28 * f);
+        }
+      }
+      if (ghost > .5 && topCut > .5 && hitBox(vec3(lo.x, hi.y, lo.z), vec3(hi.x, o.y + s.y * n.y, hi.z), rd, a, b)) {      // what is still to come
+        bool cc; float g = march(rd, a, b, cc);
+        if (g > 0. && (t < 0. || g < t) && !cc) { vec3 N = normalize(grad(cam + rd * g, 2.) + 1e-5); float r = .05 + .30 * pow(1. - abs(dot(N, rd)), 2.2); c = c.a > 0. ? vec4(mix(c.rgb, vec3(.8, .87, .87), r), 1.) : vec4(.8, .87, .87, r); }
+      }
+      if (c.a <= 0.) discard; col = c; gl_FragDepth = d;
+    }` });
+const solid = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat); solid.frustumCulled = false; solid.renderOrder = 0; scene.add(solid);
+
+/* ── state ── */
+let S = null, layer = 0, mode = 0, printer = null, prevSrc = null, follow = false, measuring = false, pts = [], cut = { x: [0, 1], z: [0, 1] };
+const cache = new Map(), topY = () => S.origin[1] + (layer + 1) * S.layer_mm, last = () => S.area.length - 1;
+
+async function open(kind, name, keep) {
+  const id = kind + '/' + name; $('picker').close(); if (S && S.id !== id) prevSrc = S.id;
+  if (!cache.has(id)) {
+    let m, wait = 350;
+    for (;;) {
+      const r = await fetch(`/api/open/${id}`); m = await r.json();
+      if (r.status !== 202) { if (m.error) return say(m.error); break; }
+      say(m.total ? `Reading ${nice(name)}, layer ${m.done} of ${m.total}` : kind === 'goo' ? `Reading ${nice(name)}` : `Building ${nice(name)}`, m.total ? m.done / m.total : null);
+      await new Promise((r) => setTimeout(r, wait)); wait = Math.min(wait * 1.2, 1200);
+    }
+    say(`Loading ${nice(name)}`);
+    m.data = new Uint8Array(await (await fetch(`/api/volume/${id}?v=${m.v || 0}`)).arrayBuffer()); m.id = id; m.kind = kind; m.name = name;
+    if (m.data.length !== m.dims[0] * m.dims[1] * m.dims[2]) return say(`${nice(name)} did not load completely. Open it again.`);
+    prepare(m); if (cache.size > 3) { const k = cache.keys().next().value; const c = cache.get(k); c.tex.dispose(); c.skip.dispose(); cache.delete(k); }
+    cache.set(id, m);
+  }
+  say(''); show(cache.get(id), keep); history.replaceState(null, '', `/studio/${id}`);
+}
+function tex3(d, x, y, z, f) { const t = new THREE.DataTexture3D(d, x, y, z); t.format = THREE.RedFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = f; t.unpackAlignment = 1; t.needsUpdate = true; return t; }
+function prepare(m) {
+  const [w, h, n] = m.dims, B = 8, a = Math.ceil(w / B), b = Math.ceil(h / B), c = Math.ceil(n / B), k = new Uint8Array(a * b * c), d = m.data;
+  for (let y = 0, i = 0; y < n; y++) for (let z = 0; z < h; z++) for (let x = 0; x < w; x++, i++) if (d[i] > 40) {      // blocks touched, with a one-voxel margin
+    for (const yy of y % B === 0 && y ? [y - 1, y] : y % B === B - 1 && y < n - 1 ? [y, y + 1] : [y]) for (const zz of z % B === 0 && z ? [z - 1, z] : z % B === B - 1 && z < h - 1 ? [z, z + 1] : [z])
+      for (const xx of x % B === 0 && x ? [x - 1, x] : x % B === B - 1 && x < w - 1 ? [x, x + 1] : [x]) k[(xx >> 3) + a * ((zz >> 3) + b * (yy >> 3))] = 255;
+  }
+  m.tex = tex3(d, w, h, n, THREE.LinearFilter); m.skip = tex3(k, a, b, c, THREE.NearestFilter);
+  const L = new Uint8Array(1024 * 4); for (let i = 0; i < 1024; i++) L[i * 4] = clamp(m.area[Math.min(Math.floor(i / 1024 * m.area.length), m.area.length - 1)] / m.limit / 2, 0, 1) * 255;
+  m.load = new THREE.DataTexture(L, 1024, 1, THREE.RGBAFormat); m.load.needsUpdate = true;
+}
+function show(m, keep) {
+  const f = S ? layer / last() : 1, first = !S; S = m;
+  const u = mat.uniforms; u.vol.value = m.tex; u.skip.value = m.skip; u.load.value = m.load; u.o.value.set(...m.origin); u.s.value.set(...m.step); u.n.value.set(m.dims[0], m.dims[2], m.dims[1]);
+  const sz = new V3(m.dims[0] * m.step[0], m.dims[2] * m.step[1], m.dims[1] * m.step[2]), c = new V3(...m.origin).addScaledVector(sz, .5);
+  solid.scale.copy(sz).multiplyScalar(1.001); solid.position.copy(c);
+  if (!keep || first) { const r = sz.length() * 1.18; ctl.target.copy(c); camera.position.set(c.x - r * .42, c.y + r * .42, c.z + r * 1.12); ctl.update(); }
+  layer = keep ? Math.round(f * last()) : last(); pts = []; marks.clear(); bed(m); loadParts(m); checks(m); setLayer(layer); machine();
+  $('open').firstElementChild.textContent = nice(m.name);
+  $('open').lastElementChild.textContent = m.kind === 'goo' ? `Print file, ${m.mb} MB` : 'Design preview'; document.title = nice(m.name) + ' in Print studio';
+}
+function bed(m) {
+  plate.clear(); const [w, h] = m.plate, p = [];
+  for (let x = -w / 2; x <= w / 2 + .1; x += w / 20) p.push(x, 0, -h / 2, x, 0, h / 2);
+  for (let z = -h / 2; z <= h / 2 + .1; z += h / 12) p.push(-w / 2, 0, z, w / 2, 0, z);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); plate.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x33404a })));
+  const e = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => new V3(a * w / 2, 0, b * h / 2))), new THREE.LineBasicMaterial({ color: 0x6d7f85 })); plate.add(e); plate.position.y = -.05;
+}
+
+/* ── checks: each one jumps to its layer ── */
+function checks(m) {
+  const c = m.checks, x = m.origin[0], z = m.origin[2], half = [m.plate[0] / 2, m.plate[1] / 2], mm = (l) => (l * m.layer_mm).toFixed(1) + ' mm up';
+  const gap = Math.min(half[0] - Math.abs(x), half[0] - Math.abs(x + (m.dims[0] - 2) * m.step[0]), half[1] - Math.abs(z), half[1] - Math.abs(z + (m.dims[1] - 2) * m.step[2]));
+  const h = Math.floor(c.minutes / 60), rows = [
+    ['Largest layer', `${fmt(c.peak[0])} mm²`, c.peak[0] > m.limit ? `Over the ${fmt(m.limit)} mm² limit for ${(c.over * m.layer_mm).toFixed(1)} mm` : mm(c.peak[1]), c.peak[1], c.peak[0] > m.limit],
+    ['Sharpest drop', `${fmt(c.drop[0])} to ${fmt(c.drop[1])}`, `Within 1 mm, ${mm(c.drop[2])}`, c.drop[2], c.drop[0] - c.drop[1] > 6000],
+    ['Floating spots', c.floating ? String(c.floating) : 'None', c.floating ? 'Nothing under them. Click to step through' : 'Every spot starts on something', c.floating ? m.islands[0][0] : null, c.floating > 0],
+    ['Room on the plate', `${gap.toFixed(1)} mm`, gap < 0 ? 'Does not fit' : 'At the tightest edge', 0, gap < 1],
+    ['Resin', `${Math.round(c.ml)} ml`, `${fmt(c.print_layers)} layers, ${c.height.toFixed(1)} mm tall`, null],
+    ['Print time', `${h} h ${String(Math.round(c.minutes % 60)).padStart(2, '0')}`, 'Estimated from tonight\'s measured pace', null]];
+  rows[5][2] = 'At 10.8 s per layer, as measured'; $('checks').replaceChildren(); let at = 0;
+  for (const [a, b, d, l, bad] of rows) {
+    const e = document.createElement('button'); e.className = bad ? 'bad' : ''; e.innerHTML = `<span>${a}</span><b>${b}</b><em>${d}</em>`; $('checks').append(e);
+    e.onclick = () => { if (l == null) return; if (a === 'Floating spots') { const i = m.islands[at++ % m.islands.length]; setLayer(i[0]); ctl.target.set(i[1], topY(), i[2]); draw(); } else setLayer(l); };
+  }
+}
+
+/* ── component layers ── */
+const loader = new THREE.STLLoader();
+function loadParts(m) {
+  comps.clear(); const box = $('parts'), groups = {}; box.replaceChildren(); const off = JSON.parse(localStorage.studioOff || '{}');
+  for (const ov of m.overlays || []) {
+    const g = groups[ov.group || 'Reference parts'] ||= (() => { const d = document.createElement('details'); d.innerHTML = `<summary><i></i><label><input type="checkbox"><span>${ov.group || 'Reference parts'}</span></label></summary><div></div>`; box.append(d);
+      const o = { d, items: [], c: d.querySelector('input') }; o.c.onclick = (e) => { e.stopPropagation(); const v = o.c.checked; o.items.forEach((i) => i.set(v)); o.c.checked = v; }; return o; })();
+    const l = document.createElement('label'); l.style.setProperty('--c', ov.color); l.innerHTML = `<input type="checkbox"><span>${ov.label || ov.file}</span>`; g.d.lastElementChild.append(l);
+    const c = l.firstChild, id = ov.group + '/' + ov.label, it = { mesh: null, set(v) { c.checked = v; if (v && !it.mesh) load(); if (it.mesh) it.mesh.visible = v; off[id] = !v; localStorage.studioOff = JSON.stringify(off); g.c.checked = g.items.some((i) => i.on()); draw(); }, on: () => c.checked };
+    const load = () => { it.mesh = new THREE.Group(); comps.add(it.mesh); loader.load('/stl/' + ov.file, (geo) => { if (S !== m) return; geo.computeVertexNormals(); geo.computeBoundingBox(); const k = geo.boundingBox.getCenter(new V3()); geo.translate(-k.x, -k.y, -k.z); const op = ov.opacity ?? .35;
+      for (const side of op >= .999 ? [THREE.DoubleSide] : [THREE.BackSide, THREE.FrontSide]) { const me = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: ov.color || '#48c', transparent: op < .999, opacity: op, side, depthWrite: op >= .999, clippingPlanes: planes })); me.position.copy(k); me.renderOrder = op < .999 ? 2 : 1; it.mesh.add(me); } draw(); }); };
+    c.onchange = () => it.set(c.checked); g.items.push(it); const v = !(off[id] ?? true); if (v) it.set(true);
+  }
+}
+const planes = [new THREE.Plane(new V3(0, -1, 0), 1e4)]; renderer.localClippingEnabled = true;
+
+/* ── layer, cuts ── */
+const slices = { t: 0, k: -1 };
+function setLayer(l, fromPrinter) {
+  if (!S) return; layer = clamp(Math.round(l), 0, last()); if (!fromPrinter) follow = false; const u = mat.uniforms, o = S.origin, W = S.dims[0] * S.step[0], D = S.dims[1] * S.step[2], full = layer >= last();
+  u.lo.value.set(o[0] + W * cut.x[0], o[1], o[2] + D * cut.z[0]); u.hi.value.set(o[0] + W * cut.x[1], full ? o[1] + S.dims[2] * S.step[1] : topY(), o[2] + D * cut.z[1]); u.topCut.value = full ? 0 : 1;
+  planes[0].constant = 1e4; column(); slice2d(); moving = performance.now(); draw();
+}
+function slice2d() {
+  const c = $('slice'), g = c.getContext('2d'), [w, h, n] = S.dims, j = clamp(Math.floor(layer * S.layer_mm / S.step[1]), 0, n - 1), d = S.data, b = j * w * h, im = new ImageData(w, h);
+  for (let i = 0; i < w * h; i++) { const v = d[b + i], q = j ? d[b - w * h + i] : v; if (v > 90) { im.data.set(j && q < 25 ? [255, 122, 69, 255] : [190, 178, 255, v], i * 4); } else if (q > 128) im.data.set([120, 140, 145, 70], i * 4); }
+  const t = Object.assign(document.createElement('canvas'), { width: w, height: h }); t.getContext('2d').putImageData(im, 0, 0);
+  c.width = 1300; c.height = Math.round(1300 * h * S.step[2] / (w * S.step[0])); g.imageSmoothingEnabled = true; g.drawImage(t, 0, 0, c.width, c.height);
+  const a = S.area[layer], u = S.unsupported[layer];
+  $('say').innerHTML = `<b>Layer ${layer}</b>, ${(layer * S.layer_mm).toFixed(2)} mm up, ${fmt(a)} mm²` + (a > S.limit ? ' <strong>over the limit</strong>' : '') + (u >= 1 ? `. <strong>${u < 10 ? u.toFixed(1) : fmt(u)} mm² overhangs</strong>` : '');
+  clearTimeout(slices.t);
+  if (S.kind === 'goo') { const k = layer, m = S; slices.t = setTimeout(() => { const i = new Image(); i.onload = () => { if (S === m && layer === k) { c.width = i.width; c.height = i.height; g.drawImage(i, 0, 0); } }; i.src = `/api/layer/${m.name}/${k}.png`; }, 140); }
+}
+
+/* ── build column: the print's own area profile is the slider ── */
+const cv = $('column'), PAD = 34;
+const yOf = (l) => cv.clientHeight - PAD - l / last() * (cv.clientHeight - 2 * PAD);
+function column() {
+  const w = cv.clientWidth, h = cv.clientHeight, r = Math.min(devicePixelRatio, 2); cv.width = w * r; cv.height = h * r; const g = cv.getContext('2d'); g.scale(r, r);
+  g.font = '12px Bahnschrift, "DIN Alternate", Barlow, sans-serif'; const base = 46, max = Math.max(S.checks.peak[0], S.limit) * 1.06, X = (a) => base + a / max * (w - base - 16), A = S.area;
+  const H = S.checks.height, tick = H > 120 ? 20 : H > 45 ? 10 : 5; g.fillStyle = COL.soft; g.textAlign = 'right';
+  for (let m = 0; m <= H; m += tick) { const y = yOf(m / S.layer_mm); g.fillText(m, base - 12, y + 4); g.fillRect(base - 7, y, 5, 1); }
+  const shape = () => { g.beginPath(); g.moveTo(base, yOf(0)); const N = h - 2 * PAD; for (let i = 0; i <= N; i++) { const a = Math.floor(i / N * last()), b = Math.max(a, Math.floor((i + 1) / N * last())); let v = 0; for (let k = a; k <= b && k < A.length; k++) v = Math.max(v, A[k]); g.lineTo(X(v), yOf(i / N * last())); } g.lineTo(base, yOf(last())); g.closePath(); };
+  const fill = (c) => { shape(); g.fillStyle = c; g.fill(); }, clip = (x, y, a, b, f) => { g.save(); g.beginPath(); g.rect(x, y, a, b); g.clip(); f(); g.restore(); }, L = X(S.limit), yl = yOf(layer);
+  clip(0, 0, w, yl, () => fill('#56676d')); clip(0, yl, w, h, () => fill('#b4c1bf')); clip(L, 0, w, h, () => fill(COL.over));
+  g.strokeStyle = COL.over; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(L + .5, PAD - 8); g.lineTo(L + .5, h - PAD); g.stroke(); g.setLineDash([]); g.fillStyle = COL.over; g.textAlign = L > w - 60 ? 'right' : 'center'; g.fillText(`${fmt(S.limit)} mm²`, Math.min(L, w - 6), PAD - 14);
+  for (const i of S.islands) { g.beginPath(); g.arc(base - 3, yOf(i[0]), 2.6, 0, 7); g.fill(); }
+  if (printer?.on && printer.file === S.name && printer.layer) { const y = yOf(printer.layer); g.fillStyle = COL.hood; g.fillRect(base - 7, y - 1, w, 2); g.textAlign = 'right'; g.fillText('printing', w - 6, y + (Math.abs(y - yl) < 26 && y > yl ? 16 : -6)); }
+  g.fillStyle = COL.expose; g.fillRect(base - 7, yl - 1, w, 2.5); g.beginPath(); g.moveTo(base - 7, yl); g.lineTo(base - 15, yl - 6); g.lineTo(base - 15, yl + 6); g.fill();
+  cv.setAttribute('aria-valuemin', 0); cv.setAttribute('aria-valuemax', last()); cv.setAttribute('aria-valuenow', layer); cv.setAttribute('aria-valuetext', `Layer ${layer}, ${fmt(A[layer])} square mm`);
+}
+const drag = (e) => setLayer((cv.clientHeight - PAD - e.offsetY) / (cv.clientHeight - 2 * PAD) * last());
+cv.onpointerdown = (e) => { if (!S) return; cv.setPointerCapture(e.pointerId); drag(e); cv.onpointermove = drag; }; cv.onpointerup = () => { cv.onpointermove = null; };
+cv.addEventListener('wheel', (e) => { e.preventDefault(); S && setLayer(layer - Math.sign(e.deltaY) * (e.shiftKey ? 10 : 1)); }, { passive: false });
+
+/* ── pick and measure on the solid itself ── */
+function pick(ev) {
+  const r = renderer.domElement.getBoundingClientRect(), q = new THREE.Raycaster(); q.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, 1 - (ev.clientY - r.top) / r.height * 2), camera);
+  const u = mat.uniforms, b = new THREE.Box3(u.lo.value, u.hi.value), p = b.containsPoint(q.ray.origin) ? q.ray.origin.clone() : q.ray.intersectBox(b, new V3()); if (!p) return null;
+  const st = Math.min(...S.step) * .4, [w, h] = S.dims; b.expandByScalar(.01);
+  while (b.containsPoint(p)) { const i = Math.floor((p.x - S.origin[0]) / S.step[0]), k = Math.floor((p.z - S.origin[2]) / S.step[2]), j = Math.floor((p.y - S.origin[1]) / S.step[1]); if (S.data[i + w * (k + h * j)] > 127) return p; p.addScaledVector(q.ray.direction, st); }
+  return null;
+}
+let down = [0, 0]; renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!S || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4 || !(measuring || e.ctrlKey)) return; const p = pick(e); if (!p) return;
+  if (e.ctrlKey && !measuring) { ctl.target.copy(p); draw(); return; }
+  if (pts.length > 1) { pts = []; marks.clear(); } pts.push(p); const dot = new THREE.Mesh(new THREE.SphereGeometry(.6), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true })); dot.position.copy(p); dot.renderOrder = 9; marks.add(dot);
+  if (pts.length > 1) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true })); l.renderOrder = 9; marks.add(l); } draw();
+});
+renderer.domElement.addEventListener('dblclick', (e) => { const p = S && pick(e); if (p) { const d = camera.position.clone().sub(ctl.target); ctl.target.copy(p); camera.position.copy(p).add(d.setLength(Math.max(d.length() * .45, 12))); draw(); } });
+function label() {
+  const e = $('measure'); e.style.display = pts.length ? 'block' : 'none'; if (!pts.length) return; const m = pts[pts.length - 1].clone(); if (pts.length > 1) m.lerp(pts[0], .5); const d = pts.length > 1 ? pts[1].clone().sub(pts[0]) : null;
+  e.textContent = d ? `${d.length().toFixed(2)} mm   (across ${Math.abs(d.x).toFixed(1)}, up ${Math.abs(d.y).toFixed(1)}, deep ${Math.abs(d.z).toFixed(1)})` : 'Click a second point'; m.project(camera); e.style.left = (m.x * .5 + .5) * innerWidth + 12 + 'px'; e.style.top = (.5 - m.y * .5) * innerHeight - 30 + 'px';
+}
+
+/* ── tools ── */
+const tools = [['Plain', '1', () => setMode(0), () => mode === 0], ['Overhangs', '2', () => setMode(1), () => mode === 1], ['Layer area', '3', () => setMode(2), () => mode === 2], null,
+  ['See through', 'G', () => { mat.uniforms.ghost.value ^= 1; draw(); }, () => mat.uniforms.ghost.value > 0], ['Side cuts', 'C', () => { $('cuts').classList.toggle('on'); }, () => $('cuts').classList.contains('on')],
+  ['Measure', 'M', () => { measuring = !measuring; if (!measuring) { pts = []; marks.clear(); } draw(); }, () => measuring], null, ['Swap', 'Tab', () => { if (prevSrc) { const [k, n] = prevSrc.split('/'); open(k, n, true); } }, () => false], ['Whole print', 'Home', () => { setLayer(last()); S && show(S); }, () => false]];
+const setMode = (m) => { mode = m; mat.uniforms.mode.value = m; draw(); };
+const bar = () => { for (const b of $('tools').querySelectorAll('button')) b.setAttribute('aria-pressed', b._on()); };
+for (const t of tools) { if (!t) { $('tools').append(document.createElement('hr')); continue; } const b = document.createElement('button'); b.textContent = t[0]; b.title = `${t[0]} (${t[1]})` + (t[0] === 'Swap' ? ': flip to the last print you had open, same view and height' : ''); b._on = t[3]; b.onclick = () => { t[2](); bar(); }; $('tools').append(b); } bar();
+for (const [n, a] of [['Left / right', 'x'], ['Back / front', 'z']]) { $('cuts').insertAdjacentHTML('beforeend', `<span>${n}</span><input type="range" min="0" max="1" step=".002" value="0" aria-label="${n}, from"><input type="range" min="0" max="1" step=".002" value="1" aria-label="${n}, to">`); const [p, q] = [...$('cuts').querySelectorAll('input')].slice(-2); p.oninput = q.oninput = () => { cut[a] = [Math.min(+p.value, +q.value - .004), Math.max(+q.value, +p.value + .004)]; S && setLayer(layer, follow); }; }
+$('slice').onclick = () => $('inset').classList.toggle('big');
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox') return; const k = e.key, n = { ArrowUp: 1, ArrowDown: -1, PageUp: 20, PageDown: -20 }[k];
+  if (n && S) { e.preventDefault(); setLayer(layer + n * (e.shiftKey ? 10 : 1)); return; } if (k === 'Escape') { $('inset').classList.remove('big'); if (measuring) { measuring = false; pts = []; marks.clear(); bar(); draw(); } return; }
+  if (k.toLowerCase() === 'o' && !e.ctrlKey) { e.preventDefault(); picker(); return; } const t = tools.find((t) => t && t[1].toLowerCase() === k.toLowerCase()); if (t && !e.ctrlKey && !e.altKey) { e.preventDefault(); t[2](); bar(); }
+});
+
+/* ── opening things ── */
+let all = [];
+async function picker() { $('picker').open || $('picker').showModal(); $('find').value = ''; $('find').focus(); all = await (await fetch('/api/sources')).json(); list(); }
+function list() {
+  const q = $('find').value.toLowerCase().split(/\s+/), hit = all.filter((s) => q.every((w) => (nice(s.name) + ' ' + s.name + (s.kind === 'goo' ? ' print goo' : ' design')).toLowerCase().includes(w))); $('list').replaceChildren(...hit.slice(0, 120).map((s, i) => { const b = document.createElement('button'); b.className = s.kind + (i ? '' : ' at'); const d = new Date(s.t * 1000), today = d.toDateString() === new Date().toDateString();
+    b.innerHTML = `<b>${nice(s.name)}</b><span>${s.kind === 'goo' ? `Print, ${s.mb} MB` : 'Design'}</span><span>${today ? 'Today ' + d.toTimeString().slice(0, 5) : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>`; b.onclick = () => open(s.kind, s.name); return b; }));
+  if (!hit.length) $('list').textContent = 'Nothing by that name. Designs appear after generate.py, print files after to_goo.py.';
+}
+$('find').oninput = list; $('find').onkeydown = (e) => { if (e.key === 'Enter') $('list').querySelector('button')?.click(); }; $('open').onclick = picker;
+function say(t, p) { $('msg').textContent = t; if (p != null) { const b = document.createElement('progress'); b.value = p; $('msg').append(b); } }
+addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('drop'); }); addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('drop'); });
+addEventListener('drop', async (e) => { e.preventDefault(); document.body.classList.remove('drop'); const f = e.dataTransfer.files[0]; if (!f) return; say(`Copying ${f.name}`); const d = new FormData(); d.append('file', f); const r = await (await fetch('/api/upload', { method: 'POST', body: d })).json(); r.error ? say(r.error) : open('goo', r.name); });
+
+/* ── the printer ── */
+function machine() {
+  const p = printer, b = $('machine'); b.style.display = p?.on && p.file ? 'block' : 'none'; if (!p?.on || !p.file) return; const run = p.layer < p.total && p.state && p.state < 5, end = new Date(Date.now() + p.left * 6e4).toTimeString().slice(0, 5);
+  b.innerHTML = `<b>${nice(p.file)}</b><span>${run ? `Printing layer ${p.layer} of ${p.total}, done ${end}` : p.state === 6 ? 'Paused, check its screen' : `Finished ${p.layer} of ${p.total} layers`}</span><span>Resin ${p.resin} °C. ${S && S.name === p.file ? follow ? 'Following the print' : 'Click to follow it' : 'Click to open it'}</span>`;
+  b.onclick = async () => { if (!S || S.name !== p.file) await open('goo', p.file); follow = true; setLayer(p.layer, true); machine(); };
+}
+async function poll() { try { printer = await (await fetch('/api/printer')).json(); } catch { printer = null; } machine(); if (S) { if (follow && printer?.file === S.name) setLayer(printer.layer, true); else column(); } setTimeout(poll, 15000); }
+
+function size() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.setViewOffset(innerWidth, innerHeight, 0, 0, innerWidth, innerHeight); camera.updateProjectionMatrix(); if (S) column(); draw(); }
+solid.onBeforeRender = () => { mat.uniforms.cam.value.copy(camera.position); mat.uniforms.pv.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); };
+addEventListener('resize', size); size(); poll();
+const [, , kind, name] = location.pathname.split('/'), ask = new URLSearchParams(location.search); if (name) open(kind, decodeURIComponent(name)).then(() => { if (S && ask.has('layer')) setLayer(+ask.get('layer')); if (ask.has('mode')) { setMode(+ask.get('mode')); bar(); }
+  if (ask.has('bench')) { const g = renderer.getContext(), q = new Uint8Array(4), n = 40, t = performance.now(); for (let i = 0; i < n; i++) { camera.position.applyAxisAngle(new V3(0, 1, 0), .02); camera.lookAt(ctl.target); camera.updateMatrixWorld(); renderer.render(scene, camera); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, q); } console.log(`bench ${((performance.now() - t) / n).toFixed(1)} ms per full-quality frame`); } }); else picker();
+</script>
+</body>
+</html>

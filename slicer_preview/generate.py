@@ -22,6 +22,8 @@ def main(name):
     keep.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(SLICES_FILE, keep / 'slices.bin')
     shutil.copyfile(META_FILE, keep / 'meta.json')
+    from studio import write_volume                      # for /studio: solid volume + per-layer numbers
+    write_volume(pieces, bounds, keep, name)
     return blob
 
 

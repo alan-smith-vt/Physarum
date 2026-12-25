@@ -181,7 +181,7 @@ def plan(solid, bounds, gap=3.4, anchor=None, block=None, log=print):
             for e in keep[i + 1:]:
                 if id(e) not in done and math.hypot(c['next'][0] - e['next'][0], c['next'][1] - e['next'][1]) * H < max(c['next'][2], e['next'][2]) + .35:
                     done.add(id(e)); e['pts'].append(e['next']); e['into'] = (c, l - 1)
-                    c['want'] = min(math.hypot(c['want'], e['want']), max(R_MAX, c['want'])); c['n'] += e['n']
+                    c['want'] = min(math.hypot(c['want'], e['want']), max(R_MAX, c['want'], e['want'])); c['n'] += e['n']
             c['pts'].append(c['next']); live.append(c)
     for c in chains:                                                  # thin out ahead of a squeeze, not at it
         for t in range(len(c['pts']) - 2, -1, -1):
@@ -215,6 +215,10 @@ def plan(solid, bounds, gap=3.4, anchor=None, block=None, log=print):
             if d < .3:
                 break
             f = min(1.0, .8 * move / d); z, x, r = z + (tz - z) * f, x + (tx - x) * f, min(r, max(tr, R0)); line.append([z, x, r]); l -= 1
+        if c['into']:                                                 # a branch thicker than its trunk tapers BEFORE the joint: no collar
+            tr = node(follow(c['into'][0], c['l0'] - own + 1), c['l0'] - own + 1)[2]
+            for t in range(len(line) - 1, -1, -1):
+                line[t][2] = max(min(line[t][2], tr + SWELL * max(own - 1 - t, 0)), R0)
         k0 = max(own - 14, 1)
         for _ in range(40 if c['into'] else 0):                       # ease the bend into the joint over ~12 mm: no jog
             for t in range(k0, len(line) - 1):
