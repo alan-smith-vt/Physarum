@@ -3,6 +3,55 @@
 The decision history lives in the Notes vault (`Reference/lidar-photo-rig-cage-handoff.md`), but **the desktop
 doesn't have the vault**. Everything needed for the reprint is repeated here.
 
+## Drop protection + bumper crush coupon (2026-10-26, not printed yet)
+**Next step:** print `out/bumper_coupon.goo` (67 MB, already exported; ~40–45 min, 240 × 0.05 mm layers, 2.6 s,
+usual fast/Tenacious blend). The printer didn't answer `sdcp.py status` on 2026-10-26; the user deferred the print.
+Upload only stores the file: ask before `sdcp.py print`.
+- **Goal (user):** best practice against minor bumps/drops, not 100 %. A Pelican-style case is the fully safe option.
+  Nothing mounts above the core; the aluminium cage stays bare; a lidar-first fall from 4 ft is accepted. The core and
+  battery are expendable (resin spares). What matters is the shock reaching the lidar.
+- **Mid-360S specs (looked up):** no published shock or drop rating. Random vibration to ISO 16750-3 §4.1.2.4, IP67,
+  −20 to 55 °C, 265 g, IMU ICM-40609 (±32 g max range from memory, unchecked; it clips in a hard drop). Ask Livox
+  support for an internal shock level if a number is needed.
+- **Physics used:** a 4 ft drop hits at ~4.9 m/s. Stroke for a peak of a g = h/(a/g) for a constant-force crusher, 2h/(a/g)
+  for a linear spring. A rigid print on concrete gives several hundred g; 10 mm of bumper gives ~60 g for a 1 ft drop.
+  Don't soft-mount the lidar: the lidar–core–GoPro chain must stay rigid for calibration. Pad the outside instead.
+  Bottom-first is the best case (long, damped path through the core); a bottom pad is the most useful single bumper.
+- **Decision:** a resin gyroid is far too stiff to act as a reusable spring (0.1–0.6 J elastic per cell vs 6 J for a
+  2 kg rig dropped 1 ft), so use **sacrificial crush pads** that get reprinted after a hit. Sorbothane hemisphere feet
+  (Isolate It, Amazon: 1" 70 duro 4-pack $18.95, 0.75" 70 duro 16-pack $32.95) remain the option for everyday
+  set-downs. Rig mass isn't weighed yet: ~2 kg was assumed. Weigh it, and use 50 duro if it's under ~1.5 kg.
+- **Coupon:** `designs/bumper_coupon.py` (viewer `/bumper`, generated at PREVIEW_SCALE 8). Sketch:
+  `sketches/lattice_coupon_sketch.png`. The user approved only its red block, so the blue support block is not printed.
+  - 12 cells, 20 × 20 × 12: 0.6 foot, uniform gyroid, 0.10 mm gap, 1 mm cap with ID dots (column count along −Z,
+    row count along −X).
+  - Columns: sheet 0.2 / 0.3 / 0.4 / 0.5 mm. Rows: period 4 / 5 / 6 mm.
+  - The sheet uses a first-order distance (g/|∇g|), so t is in real mm at every period.
+- **Tests (by feel, no scale hooks):**
+  1. Snap each cap off: judge ease of removal and the underside finish. This doubles as the gyroid-support interface
+     test, with one gap of 0.10 mm. Change `GAP` if the caps weld on or fall off.
+  2. Lay the cap back on its block and press, stand on it, or drop a weight onto it. Note the crush load, cracks,
+     and whether it crumples evenly or snaps.
+- **Expected crush per cell** (Gibson–Ashby with a guessed blend Es ≈ 1 GPa, σy ≈ 35 MPa, so ±2–3×). Each entry is
+  the crush force, then the g on a 2 kg rig if one pad takes the whole hit:
+
+  | Period \ t | 0.2 | 0.3 | 0.4 | 0.5 |
+  |---|---|---|---|---|
+  | 6 | 230 N, 12 g | 435 N, 22 g | 675 N, 34 g | 915 N, 47 g |
+  | 5 | 315 N, 16 g | 565 N, 29 g | 850 N, 43 g | 1170 N, 60 g |
+  | 4 | 400 N, 20 g | 725 N, 37 g | 1090 N, 55 g | 1480 N, 75 g |
+
+  Crushing 5 mm absorbs ~1–7 J. Mid-band (period 5, t 0.3–0.4): two pads take a 1 ft drop at ~30–45 g. The blend may
+  crack rather than crumple; an optional plate of the same coupon in **pure Tenacious** would crumple more evenly
+  (the user says pure Tenacious fights very thin features).
+- **After the test:** pick the cell, then sketch a crush-pad cap for the core's bottom corners and vertical edges for
+  approval (hard rule) before modelling.
+- **Min feature (user):** 0.7 mm for mechanical features on a main print; sacrificial or decorative lattice can go to
+  ~0.2 mm.
+- **Service-print notes (same day):** for a farm print, MJF PA12 is preferred. `RESIN_HOLE_COMP` 0.35 is tuned to
+  this printer, so MJF wants ~0.15–0.2 and a fit strip first. Rough per-rig cost: Craftcloud US $120–250 (7–12 days),
+  Xometry/Protolabs $250–400 (3–7 business days). The gyroid walls trap powder or resin: make them solid or add drains.
+
 ## Stick collar: printing with printed hardware (2026-10-17)
 `designs/stick_collar.py` (+ `stick_collar_check.py`, viewer /collar). Split cone collar on the Ø29.3 stick, seated
 in the Ø43 floor hole. Shoulder hole stays Ø4.5 (user). Bore Ø29.0 + 1.0 split: the halves can't close on the stick
