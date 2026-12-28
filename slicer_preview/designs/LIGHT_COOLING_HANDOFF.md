@@ -94,7 +94,9 @@ print was cancelled at layer 51 and the flat two-part box dropped (user). What t
   so the standing nut pockets (5.9 x 2.8, 6.3 along the build) are good in smoky.
 - **Clear lids** (`light_power_box_lids.py`, plate `light_power_box_lid_plate`, Ultra-Clear 2.5 / 15 s): two flat 2.5 mm sheets on one plate, no
   notches, no pry tabs, no fuse cutout (user). Bumps 0.4 high / 0.8 pitch on the outer face; the main lid has a smooth window 34 x 42 (display
-  + 10 all round), to be brushed with resin on both faces. 12,770 mm2 per layer (over the 8,000 rule, nothing prints above). Not printed yet.
+  + 10 all round), to be brushed with resin on both faces. 12,770 mm2 per layer (over the 8,000 rule, nothing prints above). **Printed 2026-12-27, turned
+  out fine** (user), window clear-coated. The plate's texture leaves scratches on the plate-side face; the coat mitigates them. For a perfectly
+  clear window, print it vertical (user).
 - **If this box is ever reprinted: size the wire outlet hole for the 6-pin plug** (user had to file it wider). It is drawn 9.35 mm round
   (`EXIT_D` in `light_power_box.py`, for the bare cable). The size it needs is not recorded yet: measure the plug or the filed hole.
 - Display, measured by the user through the open box (2026-12-27), from the box's outer faces: 53.5 from the pot end, 22.5 wide, 87.5 to
