@@ -20,7 +20,8 @@ ALIASES = {
     'powerstand': 'light_power_box_stand',       # one piece, standing, tree supports
     'powerbox': 'light_power_box_plate_box',
     'powertray': 'light_power_box_plate_tray',
-    'powercovers': 'light_power_box_plate_covers',
+    'powerlid': 'light_power_box_lid_main',
+    'baylid': 'light_power_box_lid_bay',
     'greenplates': 'light_power_box_small',     # light power box: clamp frame + buck bracket
     'battery': 'pi_box_bat_core',          # battery in the box
     'batteryFloor': 'pi_box_bat_lids',

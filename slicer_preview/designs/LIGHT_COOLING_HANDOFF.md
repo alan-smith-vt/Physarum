@@ -92,6 +92,10 @@ print was cancelled at layer 51 and the flat two-part box dropped (user). What t
 - Pot fits; all wires fit in the box. Pry tab (12 x 18 x 3) on the plate, cable side.
 - **Printed** 2026-12-25 01:52 to 11:26 (light_power_box_stand.goo, 3,257 layers, no printer errors). **Everything fits** (user, 2026-12-27),
   so the standing nut pockets (5.9 x 2.8, 6.3 along the build) are good in smoky.
+- **Clear lids** (`light_power_box_lids.py`; plates `light_power_box_lid_bay`, `_lid_main`; Ultra-Clear 2.5 / 15 s): flat 2.5 mm sheets, no
+  notches, diffusing bumps on the outer face, smooth window 34 x 42 (display + 10 all round, user) to be brushed with resin on both faces.
+  Bay lid first: it carries two bump sizes (0.2 / 0.5 pitch left, 0.4 / 0.8 right) and a smooth patch; the winner goes into `MAIN_TEX`. Main lid is
+  10,350 mm2 (over the 8,000 rule, nothing prints above it; thin pry tab). Neither printed yet.
 - **If this box is ever reprinted: size the wire outlet hole for the 6-pin plug** (user had to file it wider). It is drawn 9.35 mm round
   (`EXIT_D` in `light_power_box.py`, for the bare cable). The size it needs is not recorded yet: measure the plug or the filed hole.
 - Display, measured by the user through the open box (2026-12-27), from the box's outer faces: 53.5 from the pot end, 22.5 wide, 87.5 to
