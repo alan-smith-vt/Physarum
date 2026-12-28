@@ -77,7 +77,9 @@ across DIM+/DIM- at the head (never in series with the LED: OVP latch + hot-plug
 - **Runs on DeWalt packs through the adapter (user, 2026-12-24):** full 8 Ah (a little above 20 V), under-half 8 Ah (17.6 V
   light off, 17.2 V at max brightness, so ~0.4 V sag) and an old full 4 Ah (stiff in the adapter, probably dirty
   contacts). Adapter leads were spliced to 18 AWG, not 16.
-- To do: run a pack down to the cutoff (watch for on/off cycling), repeated fan starts at 9.5 V, thermal switch (due 2026-12-24), full-power run at 9.5 V fan.
+- **Confirmed (user, 2026-12-28):** repeated fan starts at 9.5 V; blue-white short (DIM+ to DIM-) behaves as intended; the thermal switch does the
+  same when heated in hot water, and the light came back ~5-10 s after taking it out.
+- To do (user: later): full-power run at 9.5 V fan, lids on; run a pack down to the cutoff (watch for on/off cycling).
 
 **Power box, CURRENT (2026-12-25): one piece, printed standing, `designs/light_power_box_mono.py` + `light_power_box_stand.py`.** The tray
 print was cancelled at layer 51 and the flat two-part box dropped (user). What the flat box taught (user), and the change in the one-piece:
@@ -97,8 +99,12 @@ print was cancelled at layer 51 and the flat two-part box dropped (user). What t
   + 10 all round), to be brushed with resin on both faces. 12,770 mm2 per layer (over the 8,000 rule, nothing prints above). **Printed 2026-12-27, turned
   out fine** (user), window clear-coated. The plate's texture leaves scratches on the plate-side face; the coat mitigates them. For a perfectly
   clear window, print it vertical (user).
-- **If this box is ever reprinted: size the wire outlet hole for the 6-pin plug** (user had to file it wider). It is drawn 9.35 mm round
-  (`EXIT_D` in `light_power_box.py`, for the bare cable). The size it needs is not recorded yet: measure the plug or the filed hole.
+- **If this box is ever reprinted, two changes at the wire outlet** (user had to file both; `EXIT_*` in `light_power_box.py`, not changed yet):
+  1. **Hole for the 6-pin panel plug** (looks like a GX16-6; seller figures for its hole: 15.5 or 16 mm): ~15.5 needed (user, filed).
+     Its shoulder ring is 17.5, so the hole must stay well under that. Aim for 15.8 finished = draw ~16.15 (holes print ~0.35 under). Was 9.35.
+  2. **Room to turn its hex nut**, 18.5 across flats = 21.4 across corners: it hit the main lid's corner screw post (nut pocket block,
+     z 44.5 up, tapering from y 129.8). Lower the hole's centre from z 41 to z <= 32.8 (y 125 can stay; the frame post ends at y 112.1),
+     and drop the two zip-tie slots at +-8, which fall under the nut.
 - Display, measured by the user through the open box (2026-12-27), from the box's outer faces: 53.5 from the pot end, 22.5 wide, 87.5 to
   the fuse end; 15.8 from the battery side, 14 high, 34.3 to the cable side. So x 92.4..106.3, y 41.0..63.2 (model said 94.3..108.3, 43.3..66.3).
 - Checks: `python -m designs.light_power_box_mono_check`, `python trees_check.py light_power_box_stand`.
