@@ -90,6 +90,7 @@ print was cancelled at layer 51 and the flat two-part box dropped (user). What t
 - **The inline fuse is not removable from the red wire**: 85 mm of 12 AWG before it, 130 after (12 -> 18 AWG splice ~3/4 along). It now
   drops into the wire bay from above, cap out through a cutout in the bay lid; only the loose wire end passes the wall. Bay widened to x -12.5.
 - Pot fits; all wires fit in the box. Pry tab (12 x 18 x 3) on the plate, cable side.
+- **Printed** 2026-12-25 01:52 to 11:26 (light_power_box_stand.goo, 3,257 layers, no printer errors); fit report from the user still open.
 - Checks: `python -m designs.light_power_box_mono_check`, `python trees_check.py light_power_box_stand`.
 
 **Earlier, flat version (2026-12-24, `designs/light_power_box*.py`; viewer /powerasm, /powerbox, /powertray, /powercovers, /greenplates):**
@@ -127,7 +128,19 @@ uxcell KSD9700 75 °C N.O. (5); Amazon Basics double-sided tape 1/2" (for the my
 **Siraya Tech Craft Ultra-Clear resin** (1 kg) for the production optic. Already owned: LM2596 bucks, 10 k pot.
 Not ordered: a spare LDH-65-1750W (Mouser 709-LDH-65-1750W; next batch was due 2027-01-29).
 
-**Head quick-release (decided 2026-12-20):** split the 6-wire bundle at the head into an **XT30** (LED+/LED-, the
+**Head connector AS BUILT (user, 2026-12-27): one 6-pin "P6" connector, everything wired and working.** Replaces the XT30 + JST-XH
+plan below; its rules still hold (switch off before unplugging the head; bleed resistor across the driver output).
+
+| Pin | Wire |
+|---|---|
+| 1 | LED+ |
+| 2 | LED- |
+| 3 | blue (DIM+) |
+| 4 | fan - ("12 V -") |
+| 5 | fan + ("12 V +"; the buck is set to 9.5 V) |
+| 6 | white (DIM-) |
+
+**Head quick-release (decided 2026-12-20, superseded by the 6-pin above):** split the 6-wire bundle at the head into an **XT30** (LED+/LED-, the
 Amass pigtails; Dupont is too weak and JST crimps don't take 18 AWG) and a **4-pin JST-XH** (fan +12/GND, DIM+/DIM-),
 with strain relief on the stick side. This relaxes the old "no connector between driver and LED" rule, with two
 conditions: **switch off at the battery adapter before unplugging the head**, and a **22 kΩ ≥ 1/4 W bleed resistor
