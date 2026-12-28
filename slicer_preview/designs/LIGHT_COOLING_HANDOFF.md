@@ -90,7 +90,12 @@ print was cancelled at layer 51 and the flat two-part box dropped (user). What t
 - **The inline fuse is not removable from the red wire**: 85 mm of 12 AWG before it, 130 after (12 -> 18 AWG splice ~3/4 along). It now
   drops into the wire bay from above, cap out through a cutout in the bay lid; only the loose wire end passes the wall. Bay widened to x -12.5.
 - Pot fits; all wires fit in the box. Pry tab (12 x 18 x 3) on the plate, cable side.
-- **Printed** 2026-12-25 01:52 to 11:26 (light_power_box_stand.goo, 3,257 layers, no printer errors); fit report from the user still open.
+- **Printed** 2026-12-25 01:52 to 11:26 (light_power_box_stand.goo, 3,257 layers, no printer errors). **Everything fits** (user, 2026-12-27),
+  so the standing nut pockets (5.9 x 2.8, 6.3 along the build) are good in smoky.
+- **If this box is ever reprinted: size the wire outlet hole for the 6-pin plug** (user had to file it wider). It is drawn 9.35 mm round
+  (`EXIT_D` in `light_power_box.py`, for the bare cable). The size it needs is not recorded yet: measure the plug or the filed hole.
+- Display, measured by the user through the open box (2026-12-27), from the box's outer faces: 53.5 from the pot end, 22.5 wide, 87.5 to
+  the fuse end; 15.8 from the battery side, 14 high, 34.3 to the cable side. So x 92.4..106.3, y 41.0..63.2 (model said 94.3..108.3, 43.3..66.3).
 - Checks: `python -m designs.light_power_box_mono_check`, `python trees_check.py light_power_box_stand`.
 
 **Earlier, flat version (2026-12-24, `designs/light_power_box*.py`; viewer /powerasm, /powerbox, /powertray, /powercovers, /greenplates):**
